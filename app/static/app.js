@@ -22,7 +22,6 @@ const REQUIRED_ELEMENTS = {
   careerAdvice: "careerAdvice",
   nextStep: "nextStep",
   privacyNotice: "privacyNotice",
-  btnContrast: "btnContrast",
 };
 
 const HERO_CHARACTERS = [
@@ -427,32 +426,6 @@ function renderHeroMatch(dom, data) {
   dom.heroName.focus();
 }
 
-function setReadingMode(dom, isEnabled) {
-  document.body.classList.toggle("reading-contrast-mode", isEnabled);
-  dom.btnContrast.setAttribute("aria-pressed", String(isEnabled));
-  dom.btnContrast.textContent = isEnabled ? "Modo HQ" : "Modo de leitura";
-}
-
-function initReadingMode(dom) {
-  try {
-    setReadingMode(dom, window.sessionStorage.getItem("ucm-reading-mode") === "true");
-  } catch (error) {
-    console.warn("Não foi possível recuperar a preferência do Modo Leitura.", error);
-    setReadingMode(dom, false);
-  }
-
-  dom.btnContrast.addEventListener("click", () => {
-    const isEnabled = !document.body.classList.contains("reading-contrast-mode");
-    setReadingMode(dom, isEnabled);
-
-    try {
-      window.sessionStorage.setItem("ucm-reading-mode", String(isEnabled));
-    } catch (error) {
-      console.warn("Não foi possível salvar a preferência do Modo Leitura.", error);
-    }
-  });
-}
-
 function renderHeroRoster(dom, heroes) {
   dom.heroRosterGrid.replaceChildren();
   heroes.forEach((hero, index) => {
@@ -522,7 +495,6 @@ async function loadHeroRoster(dom) {
 function initApp(dom) {
   let isSubmitting = false;
 
-  initReadingMode(dom);
   renderHqWall(dom);
   initHqWallResize(dom);
   loadHeroRoster(dom).catch((error) => {

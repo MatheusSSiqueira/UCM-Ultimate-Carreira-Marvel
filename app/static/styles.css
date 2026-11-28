@@ -26,18 +26,6 @@ body {
   line-height: 1.5;
 }
 
-body.reading-contrast-mode {
-  background: #ffffff;
-  --sheet-bg: #ffffff;
-  --text-primary: #000000;
-  --text-secondary: #181818;
-  --border-subtle: #000000;
-}
-
-body.reading-contrast-mode .hq-wall {
-  display: none;
-}
-
 .container {
   position: relative;
   z-index: 2;

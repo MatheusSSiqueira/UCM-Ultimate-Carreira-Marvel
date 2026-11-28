@@ -8,7 +8,7 @@ Aplicação web que relaciona o perfil profissional informado por você a um arq
 - Análise por IA com Google Gemini ou análise por regras quando a chave não está configurada ou o serviço não pode ser usado.
 - Recomendações estruturadas: compatibilidade, análise do perfil, orientação de carreira e próximo passo.
 - Indicação da origem da análise no resultado.
-- Interface responsiva, modo de leitura, quadros de personagens e mosaico decorativo feitos com SVG e CSS originais.
+- Interface responsiva, quadros de personagens e mosaico decorativo feitos com SVG e CSS originais.
 - Limite de consultas em memória para reduzir solicitações excessivas.
 
 ## Como executar localmente
