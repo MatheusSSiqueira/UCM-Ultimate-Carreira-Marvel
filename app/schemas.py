@@ -55,3 +55,9 @@ class HeroMatchResponse(BaseModel):
     recommended_next_step: str
     privacy_notice: str
     analysis_source: Literal["ia", "regras"]
+
+
+class HeroCatalogEntry(BaseModel):
+    hero_key: HeroKey
+    hero_name: str
+    archetype_summary: str

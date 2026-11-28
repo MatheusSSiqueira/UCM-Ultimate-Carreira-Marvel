@@ -6,9 +6,9 @@ const REQUIRED_ELEMENTS = {
   placeholderCard: "placeholderCard",
   resultCard: "resultCard",
   heroRosterGrid: "heroRosterGrid",
+  heroArchetypeSummary: "heroArchetypeSummary",
   hqWall: "hqWall",
-  comicFxOverlay: "comicFxOverlay",
-  workStyle: "work_style",
+  workStyleOptions: "workStyleOptions",
   mainSkill: "main_skill",
   biggestChallenge: "biggest_challenge",
   careerGoal: "career_goal",
@@ -26,34 +26,63 @@ const REQUIRED_ELEMENTS = {
 };
 
 const HERO_CHARACTERS = [
-  { key: "IRON_MAN", name: "Homem de Ferro" },
-  { key: "SPIDER_MAN", name: "Homem-Aranha" },
-  { key: "CAPTAIN_AMERICA", name: "Capitão América" },
-  { key: "BLACK_PANTHER", name: "Pantera Negra" },
-  { key: "DOCTOR_STRANGE", name: "Doutor Estranho" },
-  { key: "BLACK_WIDOW", name: "Viúva Negra" },
+  { key: "IRON_MAN", name: "Homem de Ferro", archetype: "INOVAÇÃO" },
+  { key: "CAPTAIN_AMERICA", name: "Capitão América", archetype: "LIDERANÇA" },
+  { key: "BLACK_PANTHER", name: "Pantera Negra", archetype: "GOVERNANÇA" },
+  { key: "DOCTOR_STRANGE", name: "Doutor Estranho", archetype: "ESTRATÉGIA" },
+  { key: "BLACK_WIDOW", name: "Viúva Negra", archetype: "EXECUÇÃO" },
+  { key: "SPIDER_MAN", name: "Homem-Aranha", archetype: "RELACIONAMENTO" },
 ];
 
 const HERO_IMAGE_PATHS = Object.fromEntries(
   HERO_CHARACTERS.map(({ key }) => [key, `/static/img/heroes/${key}.svg`]),
 );
-
-const HQ_PANEL_LAYOUT = [
-  { size: "p-m", art: 1 }, { size: "p-wide", art: 2 },
-  { size: "p-s", art: 3 }, { size: "p-tall", art: 4 },
-  { size: "p-l", art: 5 }, { size: "p-m", speech: "Qual é o plano?" },
-  { size: "p-wide", art: 6 }, { size: "p-s", art: 1 },
-  { size: "p-l", speech: "Confie no processo." }, { size: "p-m", art: 2 },
-  { size: "p-tall", art: 3 }, { size: "p-wide", art: 4 },
-  { size: "p-s", speech: "Mais um ciclo de trabalho." }, { size: "p-l", art: 5 },
-  { size: "p-m", art: 6 }, { size: "p-wide", speech: "Reúna o time!" },
-  { size: "p-tall", art: 1 }, { size: "p-m", speech: "Vamos por partes." },
-  { size: "p-l", art: 2 }, { size: "p-s", art: 3 },
-  { size: "p-wide", speech: "Ideias em ação!" }, { size: "p-m", art: 4 },
-  { size: "p-tall", speech: "O próximo passo é seu." }, { size: "p-l", art: 5 },
+const HERO_BY_KEY = new Map(HERO_CHARACTERS.map((hero) => [hero.key, hero]));
+const WORK_STYLE_OPTIONS = [
+  "IRON_MAN",
+  "CAPTAIN_AMERICA",
+  "DOCTOR_STRANGE",
+  "BLACK_WIDOW",
+  "BLACK_PANTHER",
+  "SPIDER_MAN",
 ];
-
-const ACTION_WORDS = ["AÇÃO", "AVANTE", "IMPACTO", "FOCO", "RESULTADO"];
+const ONOMATOPOEIA = [
+  "POW", "BAM", "THWIP", "KRAAK", "WHAM", "BOOM", "ZAP", "AÇÃO", "IMPACTO", "AVANTE",
+];
+const CONVERSATION_LINES = [
+  "Qual é o plano?",
+  "Reúna o time!",
+  "Confie no processo.",
+  "Isso é só o começo.",
+  "Preciso de mais um sprint!",
+  "Hora de escalar!",
+];
+const CAPTIONS = [
+  "UCM APRESENTA:",
+  "NA PRÓXIMA EDIÇÃO...",
+  "ENQUANTO ISSO, NO BACKLOG...",
+];
+const BLACK_PANEL_LINES = ["FOCO", "AVANTE", "AÇÃO", "MISSÃO", "RESULTADO"];
+const PANEL_SPANS = [
+  [1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [2, 3], [4, 2],
+];
+const BACKGROUND_SEED = 0x4d415256;
+const BACKGROUND_PANEL_COUNT = 70;
+const HQ_IMAGE_COUNT = 12;
+let availableHqImagesPromise;
+const ACTION_SILHOUETTE = `
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
+    <path d="M75 48 28 72l24 7-16 32 48-38z" fill="#000"/>
+    <circle cx="91" cy="31" r="13" fill="#000"/>
+    <path d="m81 47 25-2 17 20-8 23-26 7-19-20z" fill="#000"/>
+    <path d="m99 52 34-17 10 8-24 25z" fill="#000"/>
+    <path d="m136 34 15-8 9 10-17 9z" fill="#000"/>
+    <path d="m83 88-26 28 8 7 34-20m13-13 21 24-9 7-27-15" fill="#000"/>
+    <path d="m90 55 15 3-5 10-15-4z" fill="#fff"/>
+  </svg>`;
+const ACTION_SILHOUETTE_LIGHT = ACTION_SILHOUETTE.replaceAll("#000", "#invert")
+  .replaceAll("#fff", "#000")
+  .replaceAll("#invert", "#fff");
 const MIN_REQUEST_TIMEOUT_MS = 16_000;
 const STARTUP_ERROR =
   "O servidor está iniciando ou indisponível. Tente novamente em alguns segundos.";
@@ -70,8 +99,6 @@ const FIELD_LIMITS = {
   biggest_challenge: 200,
   career_goal: 200,
 };
-
-const HQ_PANEL_IMAGES = new Map();
 
 function getDomElements() {
   const elements = {};
@@ -99,110 +126,129 @@ function getDomElements() {
   return elements;
 }
 
-function shuffleArray(items) {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index -= 1) {
-    const randomIndex = Math.floor(Math.random() * (index + 1));
-    [copy[index], copy[randomIndex]] = [copy[randomIndex], copy[index]];
-  }
-  return copy;
+function createSeededRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state += 0x6d2b79f5;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-function renderRandomCharacterRoster(dom) {
-  dom.heroRosterGrid.textContent = "";
+function seededShuffle(items, random) {
+  const shuffled = [...items];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
+}
 
-  shuffleArray(HERO_CHARACTERS).forEach((hero, index) => {
-    const card = document.createElement("div");
-    card.className = `roster-item roster-tilt-${index % 5}`;
+function dataSvgUrl(svg) {
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
 
+function makePanelTypes(random) {
+  const types = [
+    ...Array(16).fill("onomatopoeia"),
+    ...Array(6).fill("action"),
+    ...Array(14).fill("conversation"),
+    ...Array(14).fill("caption"),
+    ...Array(20).fill("black"),
+  ];
+  return seededShuffle(types, random);
+}
+
+function buildPanel(panelType, index, random) {
+  const panel = document.createElement("div");
+  panel.className = `hq-panel hq-panel--${panelType}`;
+  const [columnSpan, rowSpan] = PANEL_SPANS[Math.floor(random() * PANEL_SPANS.length)];
+  panel.style.gridColumn = `span ${columnSpan}`;
+  panel.style.gridRow = `span ${rowSpan}`;
+
+  if (panelType === "action") {
     const image = document.createElement("img");
-    image.src = HERO_IMAGE_PATHS[hero.key];
-    image.alt = `Emblema original do perfil ${hero.name}`;
-
-    const label = document.createElement("span");
-    label.textContent = hero.name;
-
-    card.append(image, label);
-    dom.heroRosterGrid.appendChild(card);
-  });
-}
-
-function showCssPanelArt(panel, artNumber, actionWord) {
-  panel.replaceChildren();
-  panel.classList.add(`art-${artNumber}`, "is-css-art");
-
-  const soundEffect = document.createElement("span");
-  soundEffect.className = "hq-sfx";
-  soundEffect.textContent = actionWord;
-  panel.appendChild(soundEffect);
-}
-
-function loadPanelImage(panel, imageNumber, artNumber, actionWord) {
-  const imagePath = `/static/img/hq/painel-${imageNumber}.jpg`;
-  let availability = HQ_PANEL_IMAGES.get(imagePath);
-  if (!availability) {
-    availability = fetch(imagePath, { method: "HEAD" })
-      .then((response) => response.ok)
-      .catch(() => false);
-    HQ_PANEL_IMAGES.set(imagePath, availability);
+    image.className = "hq-action-figure";
+    image.alt = "";
+    image.src = dataSvgUrl(index % 2 === 0 ? ACTION_SILHOUETTE : ACTION_SILHOUETTE_LIGHT);
+    panel.classList.toggle("is-dark", index % 2 === 0);
+    panel.appendChild(image);
+  } else if (panelType === "onomatopoeia") {
+    panel.textContent = ONOMATOPOEIA[Math.floor(random() * ONOMATOPOEIA.length)];
+  } else if (panelType === "conversation") {
+    panel.textContent = CONVERSATION_LINES[Math.floor(random() * CONVERSATION_LINES.length)];
+  } else if (panelType === "caption") {
+    panel.textContent = CAPTIONS[Math.floor(random() * CAPTIONS.length)];
+  } else {
+    panel.textContent = BLACK_PANEL_LINES[Math.floor(random() * BLACK_PANEL_LINES.length)];
   }
-
-  const image = document.createElement("img");
-  image.loading = "lazy";
-  image.decoding = "async";
-  image.alt = "";
-  image.onerror = () => showCssPanelArt(panel, artNumber, actionWord);
-
-  availability.then((isAvailable) => {
-    if (!isAvailable) return;
-    panel.classList.remove(`art-${artNumber}`, "is-css-art");
-    panel.replaceChildren(image);
-    image.src = imagePath;
-  });
+  return panel;
 }
 
 function renderHqWall(dom) {
+  const random = createSeededRandom(BACKGROUND_SEED);
   const grid = document.createElement("div");
   grid.className = "hq-panel-grid";
-  let imageIndex = 0;
-
-  HQ_PANEL_LAYOUT.forEach((panelData, index) => {
-    const panel = document.createElement("div");
-    panel.className = `hq-panel ${panelData.size} panel-tilt-${(index % 3) + 1}`;
-
-    if (panelData.speech) {
-      panel.classList.add("speech-panel");
-      const balloon = document.createElement("span");
-      balloon.className = "speech-balloon";
-      balloon.textContent = panelData.speech;
-      panel.appendChild(balloon);
-    } else {
-      imageIndex = (imageIndex % 12) + 1;
-      const imageNumber = imageIndex.toString().padStart(2, "0");
-      const actionWord = ACTION_WORDS[(index + panelData.art) % ACTION_WORDS.length];
-      showCssPanelArt(panel, panelData.art, actionWord);
-      loadPanelImage(panel, imageNumber, panelData.art, actionWord);
-    }
-
-    grid.appendChild(panel);
+  const panelTypes = makePanelTypes(random).slice(0, BACKGROUND_PANEL_COUNT);
+  panelTypes.forEach((type, index) => {
+    grid.appendChild(buildPanel(type, index, random));
   });
-
-  shuffleArray([...grid.children]).forEach((panel) => grid.appendChild(panel));
-  dom.hqWall.appendChild(grid);
+  dom.hqWall.replaceChildren(grid);
+  loadAvailableHqImages().then((imagePaths) => {
+    const actionImages = grid.querySelectorAll(".hq-panel--action img");
+    actionImages.forEach((image, index) => {
+      if (imagePaths.length === 0) return;
+      image.classList.add("hq-panel-image");
+      image.src = imagePaths[index % imagePaths.length];
+    });
+  });
 }
 
-function stripUnsafeChars(value) {
-  return value.replace(/[\u0000-\u001F\u007F-\u009F]/g, " ").replace(/\s+/g, " ").trim();
+function loadAvailableHqImages() {
+  if (!availableHqImagesPromise) {
+    const checks = Array.from({ length: HQ_IMAGE_COUNT }, (_, index) => {
+      const fileName = `painel-${String(index + 1).padStart(2, "0")}.jpg`;
+      const imagePath = `/static/img/hq/${fileName}`;
+      return fetch(imagePath, { method: "HEAD" })
+        .then((response) => response.ok ? imagePath : null)
+        .catch(() => null);
+    });
+    availableHqImagesPromise = Promise.all(checks).then((paths) => paths.filter(Boolean));
+  }
+  return availableHqImagesPromise;
+}
+
+function initHqWallResize(dom) {
+  let resizeTimer;
+  window.addEventListener("resize", () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => renderHqWall(dom), 250);
+  });
+}
+
+function getWorkStyleInput() {
+  return document.querySelector('input[name="work_style"]:checked');
+}
+
+function getFieldTarget(id) {
+  if (id === "work_style") return document.getElementById("workStyleOptions");
+  return document.getElementById(id);
 }
 
 function getFormPayload(dom) {
   return {
-    work_style: stripUnsafeChars(dom.workStyle.value),
+    work_style: getWorkStyleInput()?.value ?? "",
     main_skill: stripUnsafeChars(dom.mainSkill.value),
     biggest_challenge: stripUnsafeChars(dom.biggestChallenge.value),
     career_goal: stripUnsafeChars(dom.careerGoal.value),
     lgpd_consent: dom.lgpdConsent.checked,
   };
+}
+
+function stripUnsafeChars(value) {
+  return value.replace(/[\u0000-\u001F\u007F-\u009F]/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function validatePayload(payload) {
@@ -212,6 +258,10 @@ function validatePayload(payload) {
   if (!payload.lgpd_consent) {
     invalidFields.push("lgpd_consent");
     message = FIELD_LABELS.lgpd_consent;
+  }
+  if (!payload.work_style) {
+    invalidFields.push("work_style");
+    message ||= FIELD_LABELS.work_style;
   }
 
   for (const field of ["main_skill", "biggest_challenge", "career_goal"]) {
@@ -226,7 +276,7 @@ function validatePayload(payload) {
 
 function clearInvalidFields(dom) {
   FIELD_IDS.forEach((id) => {
-    const field = document.getElementById(id);
+    const field = getFieldTarget(id);
     field.removeAttribute("aria-invalid");
     if (field.getAttribute("aria-describedby") === dom.errorBox.id) {
       field.removeAttribute("aria-describedby");
@@ -240,13 +290,16 @@ function showError(dom, message, invalidFields = []) {
   dom.placeholderCard.classList.remove("hidden");
 
   invalidFields.forEach((id) => {
-    const field = document.getElementById(id);
+    const field = getFieldTarget(id);
     field.setAttribute("aria-invalid", "true");
     field.setAttribute("aria-describedby", dom.errorBox.id);
   });
 
   if (invalidFields.length > 0) {
-    document.getElementById(invalidFields[0]).focus();
+    const target = invalidFields[0] === "work_style"
+      ? document.querySelector('input[name="work_style"]')
+      : getFieldTarget(invalidFields[0]);
+    target?.focus();
   }
 }
 
@@ -325,13 +378,11 @@ async function requestHeroMatch(payload) {
         : "Você atingiu o limite de consultas. Aguarde alguns instantes e tente novamente.";
       throw new Error(message);
     }
-
     if (response.status === 422) {
       throw Object.assign(new Error(), {
         validation: mapValidationErrors(Array.isArray(data?.detail) ? data.detail : []),
       });
     }
-
     if (!response.ok) {
       throw new Error(
         typeof data?.detail === "string"
@@ -339,11 +390,9 @@ async function requestHeroMatch(payload) {
           : "Não foi possível concluir a análise no momento. Tente novamente.",
       );
     }
-
     if (!data || typeof data !== "object" || Array.isArray(data)) {
       throw new Error(STARTUP_ERROR);
     }
-
     return data;
   } catch (error) {
     if (error.name === "AbortError") {
@@ -359,8 +408,8 @@ async function requestHeroMatch(payload) {
 }
 
 function renderHeroMatch(dom, data) {
-  dom.heroImage.src = HERO_IMAGE_PATHS[data.hero_key] || HERO_IMAGE_PATHS.IRON_MAN;
-  dom.heroImage.alt = `Emblema original do perfil ${String(data.hero_name ?? "")}`;
+  const heroKey = HERO_IMAGE_PATHS[data.hero_key] ? data.hero_key : "IRON_MAN";
+  dom.heroImage.src = HERO_IMAGE_PATHS[heroKey];
   dom.heroName.textContent = String(data.hero_name ?? "");
   dom.heroName.setAttribute("tabindex", "-1");
   dom.alterEgo.textContent = String(data.alter_ego ?? "");
@@ -376,25 +425,6 @@ function renderHeroMatch(dom, data) {
   dom.placeholderCard.classList.add("hidden");
   dom.resultCard.classList.remove("hidden");
   dom.heroName.focus();
-}
-
-function triggerComicClickEffect(dom) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-  const words = ["AVANTE", "IMPACTO", "VISÃO", "AÇÃO", "SUCESSO"];
-  const chosen = words[Math.floor(Math.random() * words.length)];
-
-  dom.submitBtn.classList.add("btn-clicked");
-  window.setTimeout(() => dom.submitBtn.classList.remove("btn-clicked"), 360);
-
-  dom.comicFxOverlay.textContent = "";
-  const burst = document.createElement("div");
-  burst.className = "comic-burst-word";
-  burst.textContent = chosen;
-  dom.comicFxOverlay.appendChild(burst);
-  dom.comicFxOverlay.classList.remove("hidden");
-
-  window.setTimeout(() => dom.comicFxOverlay.classList.add("hidden"), 550);
 }
 
 function setReadingMode(dom, isEnabled) {
@@ -423,12 +453,81 @@ function initReadingMode(dom) {
   });
 }
 
+function renderHeroRoster(dom, heroes) {
+  dom.heroRosterGrid.replaceChildren();
+  heroes.forEach((hero, index) => {
+    const metadata = HERO_BY_KEY.get(hero.hero_key);
+    if (!metadata || !HERO_IMAGE_PATHS[hero.hero_key]) return;
+
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = `roster-item roster-tilt-${index % HERO_CHARACTERS.length}`;
+    card.setAttribute("aria-label", `${metadata.name}: ${metadata.archetype}`);
+    card.setAttribute("aria-pressed", "false");
+    card.dataset.heroKey = metadata.key;
+
+    const image = document.createElement("img");
+    image.src = HERO_IMAGE_PATHS[metadata.key];
+    image.alt = "";
+
+    const name = document.createElement("span");
+    name.className = "hero-card-name";
+    name.textContent = metadata.name;
+
+    const archetype = document.createElement("span");
+    archetype.className = "archetype-label";
+    archetype.textContent = metadata.archetype;
+
+    card.append(image, name, archetype);
+    card.addEventListener("click", () => {
+      dom.heroRosterGrid.querySelectorAll(".roster-item").forEach((item) => {
+        item.setAttribute("aria-pressed", String(item === card));
+      });
+      dom.heroArchetypeSummary.textContent = String(hero.archetype_summary);
+      dom.heroArchetypeSummary.classList.remove("hidden");
+    });
+    dom.heroRosterGrid.appendChild(card);
+  });
+}
+
+async function loadHeroRoster(dom) {
+  let response;
+  try {
+    response = await fetch("/api/v1/heroes");
+  } catch {
+    throw new Error("Não foi possível conectar ao servidor para carregar os arquétipos.");
+  }
+  if (!response.ok) {
+    throw new Error("Não foi possível carregar os arquétipos. Atualize a página e tente novamente.");
+  }
+  let heroes;
+  try {
+    heroes = await response.json();
+  } catch {
+    throw new Error("O catálogo de arquétipos está indisponível no momento.");
+  }
+  if (
+    !Array.isArray(heroes)
+    || heroes.length !== HERO_CHARACTERS.length
+    || heroes.some((hero) =>
+      !HERO_BY_KEY.has(hero?.hero_key)
+      || typeof hero.archetype_summary !== "string"
+      || !hero.archetype_summary.trim())
+  ) {
+    throw new Error("O catálogo de arquétipos está indisponível no momento.");
+  }
+  renderHeroRoster(dom, heroes);
+}
+
 function initApp(dom) {
   let isSubmitting = false;
 
   initReadingMode(dom);
-  renderRandomCharacterRoster(dom);
   renderHqWall(dom);
+  initHqWallResize(dom);
+  loadHeroRoster(dom).catch((error) => {
+    showError(dom, error.message || "Não foi possível carregar os arquétipos.");
+  });
 
   dom.form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -437,7 +536,6 @@ function initApp(dom) {
     isSubmitting = true;
     clearError(dom);
     clearInvalidFields(dom);
-    triggerComicClickEffect(dom);
 
     let isLoading = false;
     try {

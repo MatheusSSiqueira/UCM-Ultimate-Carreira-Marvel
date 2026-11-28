@@ -95,6 +95,9 @@ def test_home_page_title_contains_official_product_name():
     assert '<meta name="description"' in response.text
     assert '<meta name="theme-color"' in response.text
     assert '<div id="hqWall" class="hq-wall" aria-hidden="true"></div>' in response.text
+    assert response.text.split("<body>", maxsplit=1)[1].startswith(
+        '<div id="hqWall" class="hq-wall" aria-hidden="true"></div>'
+    )
     assert '<span class="brand-subtitle">ULTIMATE CARREIRA MARVEL</span>' in response.text
     assert (
         "UCM - Ultimate Carreira Marvel | Projeto pessoal de portfólio | Código aberto (MIT) "
@@ -104,9 +107,22 @@ def test_home_page_title_contains_official_product_name():
         "Projeto independente, sem vínculo com a Marvel ou a Disney. Marvel e os nomes de "
         "personagens são marcas de seus respectivos titulares."
     ) in response.text
-    options = re.findall(r'<option value="([^"]*)">([^<]*)</option>', response.text)
-    assert len(options) == 6
-    assert all(len(value) <= 110 and len(label) <= 110 for value, label in options)
+    work_style_values = [
+        "Visionário que cria produtos, automatiza processos e investe em tecnologia",
+        "Líder de pessoas que inspira confiança, ética e união pelo exemplo",
+        "Estrategista que analisa cenários, antecipa riscos e planeja no longo prazo",
+        "Executor que resolve crises, conduz negociações e busca eficiência",
+        "Gestor que equilibra governança, meios e crescimento sustentável",
+        "Empreendedor versátil, próximo do cliente e com aprendizado rápido",
+    ]
+    assert response.text.count('name="work_style"') == 6
+    assert all(f'value="{value}"' in response.text for value in work_style_values)
+    assert "<select" not in response.text
+    assert "heroArchetypeSummary" in response.text
+    placeholders = re.findall(r'placeholder="([^"]*)"', response.text)
+    assert placeholders
+    assert all(len(placeholder) <= 38 for placeholder in placeholders)
+    assert 'style="' not in response.text
 
 
 def test_health_check_and_security_headers():
@@ -114,10 +130,28 @@ def test_health_check_and_security_headers():
     assert response.status_code == 200
     assert response.json()["persistence"] == "stateless_lgpd_compliant"
     assert "script-src 'self'" in response.headers["Content-Security-Policy"]
+    assert "img-src 'self' data:" in response.headers["Content-Security-Policy"]
     assert "'unsafe-inline'" not in response.headers["Content-Security-Policy"]
     assert "wikimedia" not in response.headers["Content-Security-Policy"]
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["X-Frame-Options"] == "DENY"
+
+
+def test_heroes_catalog_is_read_only_and_contains_archetype_summaries():
+    response = client.get("/api/v1/heroes")
+
+    assert response.status_code == 200
+    heroes = response.json()
+    assert len(heroes) == len(HeroKey)
+    assert {hero["hero_key"] for hero in heroes} == {hero.value for hero in HeroKey}
+    for hero in heroes:
+        catalog_entry = main.HERO_CATALOG[HeroKey(hero["hero_key"])]
+        assert hero["hero_name"] == catalog_entry["hero_name"]
+        assert hero["archetype_summary"] == catalog_entry["archetype_summary"]
+        assert "image_url" not in catalog_entry
+        assert "image_attribution" not in catalog_entry
+        assert "image_url" not in hero
+        assert "image_attribution" not in hero
 
 
 def test_separated_frontend_assets_served():
@@ -187,3 +221,12 @@ def test_original_hero_emblems_are_served(hero_key):
 
     assert response.status_code == 200
     assert "image/svg+xml" in response.headers["content-type"]
+
+
+def test_original_hero_emblems_are_distinct():
+    emblems = [
+        client.get(f"/static/img/heroes/{hero.value}.svg").text
+        for hero in HeroKey
+    ]
+
+    assert len(set(emblems)) == len(HeroKey)

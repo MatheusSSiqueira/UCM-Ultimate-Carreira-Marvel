@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UCM - Ultimate Carreira Marvel</title>
   <meta name="description" content="Descubra qual herói da Marvel representa seu perfil profissional e receba um plano de carreira personalizado." />
-  <meta name="theme-color" content="#09090b" />
+  <meta name="theme-color" content="#ffffff" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -13,7 +13,6 @@
   <script src="/static/app.js" defer></script>
 </head>
 <body><div id="hqWall" class="hq-wall" aria-hidden="true"></div>
-  <div id="comicFxOverlay" class="comic-fx-overlay hidden" aria-hidden="true"></div>
 
   <header class="topbar">
     <div class="container topbar-content">
@@ -42,34 +41,64 @@
       <form id="careerForm" class="surface-sheet form-sheet" novalidate>
         <h2 class="section-heading">Diagnóstico de perfil profissional</h2>
 
-        <div class="field-group">
-          <label for="work_style">1. Como você costuma liderar ou gerar resultados?</label>
-          <select id="work_style" required>
-            <option value="Visionário que cria produtos, automatiza processos e investe em tecnologia">Inovação e produto: crio soluções e modernizo o negócio (perfil Tony Stark)</option>
-            <option value="Líder de pessoas que inspira confiança, ética e união pelo exemplo">Gestão e cultura: lidero pelo exemplo e fortaleço a equipe (perfil Steve Rogers)</option>
-            <option value="Estrategista que analisa cenários, antecipa riscos e planeja no longo prazo">Visão estratégica: analiso cenários e planejo com precisão (perfil Dr. Estranho)</option>
-            <option value="Executor que resolve crises, conduz negociações e busca eficiência">Execução e crise: resolvo problemas com agilidade e discrição (perfil Natasha Romanoff)</option>
-            <option value="Gestor que equilibra governança, meios e crescimento sustentável">Governança e impacto: uno tradição, meios e expansão sustentável (perfil Rei T'Challa)</option>
-            <option value="Empreendedor versátil, próximo do cliente e com aprendizado rápido">Relacionamento e agilidade: aprendo na prática e foco no cliente (perfil Peter Parker)</option>
-          </select>
-        </div>
+        <fieldset id="workStyleOptions" class="field-group work-style-group">
+          <legend>1. Como você costuma liderar ou gerar resultados?</legend>
+          <div class="work-style-options">
+            <label class="work-style-card" for="style_iron_man">
+              <input id="style_iron_man" name="work_style" type="radio" required checked
+                value="Visionário que cria produtos, automatiza processos e investe em tecnologia" />
+              <span class="option-title">Inovação e Produto</span>
+              <span class="option-description">Crio soluções e modernizo processos.</span>
+            </label>
+            <label class="work-style-card" for="style_captain_america">
+              <input id="style_captain_america" name="work_style" type="radio"
+                value="Líder de pessoas que inspira confiança, ética e união pelo exemplo" />
+              <span class="option-title">Gestão e Cultura</span>
+              <span class="option-description">Lidero pelo exemplo e fortaleço a equipe.</span>
+            </label>
+            <label class="work-style-card" for="style_doctor_strange">
+              <input id="style_doctor_strange" name="work_style" type="radio"
+                value="Estrategista que analisa cenários, antecipa riscos e planeja no longo prazo" />
+              <span class="option-title">Visão Estratégica</span>
+              <span class="option-description">Analiso cenários e planejo com precisão.</span>
+            </label>
+            <label class="work-style-card" for="style_black_widow">
+              <input id="style_black_widow" name="work_style" type="radio"
+                value="Executor que resolve crises, conduz negociações e busca eficiência" />
+              <span class="option-title">Execução e Crise</span>
+              <span class="option-description">Resolvo problemas com agilidade e foco.</span>
+            </label>
+            <label class="work-style-card" for="style_black_panther">
+              <input id="style_black_panther" name="work_style" type="radio"
+                value="Gestor que equilibra governança, meios e crescimento sustentável" />
+              <span class="option-title">Governança e Impacto</span>
+              <span class="option-description">Uno gestão responsável e crescimento sustentável.</span>
+            </label>
+            <label class="work-style-card" for="style_spider_man">
+              <input id="style_spider_man" name="work_style" type="radio"
+                value="Empreendedor versátil, próximo do cliente e com aprendizado rápido" />
+              <span class="option-title">Relacionamento e Agilidade</span>
+              <span class="option-description">Aprendo na prática e mantenho foco no cliente.</span>
+            </label>
+          </div>
+        </fieldset>
 
         <div class="field-group">
           <label for="main_skill">2. Qual é o seu principal diferencial ou especialidade hoje?</label>
           <input id="main_skill" type="text" required minlength="3" maxlength="120"
-            placeholder="Ex.: Gestão comercial, atendimento ao cliente, sistemas, finanças..." />
+            placeholder="Ex.: Gestão comercial, finanças" />
         </div>
 
         <div class="field-group">
           <label for="biggest_challenge">3. Qual é o seu maior desafio de carreira ou negócio no momento?</label>
           <input id="biggest_challenge" type="text" required minlength="3" maxlength="200"
-            placeholder="Ex.: Aumentar vendas, escalar o negócio, transição de carreira..." />
+            placeholder="Ex.: Escalar o negócio ou vender mais" />
         </div>
 
         <div class="field-group">
           <label for="career_goal">4. Qual é a sua principal meta para os próximos anos?</label>
           <input id="career_goal" type="text" required minlength="3" maxlength="200"
-            placeholder="Ex.: Expandir minha empresa, alcançar cargo de liderança, consolidar marca..." />
+            placeholder="Ex.: Liderar equipes ou expandir" />
         </div>
 
         <div class="consent-line">
@@ -101,23 +130,24 @@
 
         <div id="placeholderCard" class="roster-state">
           <div class="roster-header">
-            <h2 class="section-heading">Arquétipos da Marvel</h2>
-            <p class="placeholder-intro">
-              Cada personagem representa uma forma de encarar o trabalho. Preencha o formulário para conhecer o perfil mais próximo do seu:
-            </p>
+            <h2 class="section-heading">Arquétipos profissionais</h2>
+            <p class="placeholder-intro">Selecione um quadro para conhecer seu arquétipo ou preencha o formulário para receber uma análise.</p>
           </div>
           <div id="heroRosterGrid" class="hero-roster-preview"></div>
+          <p id="heroArchetypeSummary" class="archetype-summary hidden" role="status"></p>
         </div>
 
         <article id="resultCard" class="result-state hidden">
           <div class="result-topbar">
             <span class="result-tag">PERFIL PROFISSIONAL IDENTIFICADO</span>
-            <span id="compatibilityBadge" class="match-badge"></span>
             <span id="analysisSourceBadge" class="analysis-source-badge" aria-label="Origem da análise"></span>
           </div>
 
           <div class="hero-showcase">
-            <img id="heroImage" src="" alt="Emblema ilustrativo do perfil" />
+            <div class="result-emblem-frame">
+              <img id="heroImage" alt="" />
+              <span id="compatibilityBadge" class="match-badge"></span>
+            </div>
             <div class="hero-identity">
               <span id="alterEgo" class="alter-ego"></span>
               <h2 id="heroName" class="hero-name" tabindex="-1"></h2>

@@ -19,6 +19,7 @@ from google.genai import errors, types
 
 from app.schemas import (
     AIHeroDecision,
+    HeroCatalogEntry,
     HeroKey,
     HeroMatchResponse,
     UserProfileRequest,
@@ -88,7 +89,7 @@ async def add_security_headers(request: Request, call_next):
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
-        "img-src 'self'; "
+        "img-src 'self' data:; "
         "style-src 'self' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com; "
         "script-src 'self';"
@@ -260,6 +261,18 @@ def generate_ai_decision(
 @app.get("/api/v1/health")
 async def health_check():
     return {"status": "healthy", "persistence": "stateless_lgpd_compliant"}
+
+
+@app.get("/api/v1/heroes", response_model=list[HeroCatalogEntry])
+def list_heroes():
+    return [
+        HeroCatalogEntry(
+            hero_key=hero_key,
+            hero_name=metadata["hero_name"],
+            archetype_summary=metadata["archetype_summary"],
+        )
+        for hero_key, metadata in HERO_CATALOG.items()
+    ]
 
 
 @app.post("/api/v1/match", response_model=HeroMatchResponse)

@@ -1,10 +1,11 @@
 :root {
   --marvel-red: #ed1d24;
-  --ink-black: #09090b;
+  --ink-black: #000000;
   --sheet-bg: #ffffff;
-  --text-primary: #09090b;
-  --text-secondary: #3f3f46;
-  --border-subtle: #d4d4d8;
+  --text-primary: #000000;
+  --text-secondary: #303030;
+  --border-subtle: #777777;
+  --hard-shadow: 6px 6px 0 #000000;
 }
 
 * {
@@ -14,22 +15,22 @@
 }
 
 body {
-  background-color: #09090b;
-  color: var(--text-primary);
-  font-family: "Inter", system-ui, -apple-system, sans-serif;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  line-height: 1.5;
   overflow-x: hidden;
   position: relative;
+  background: #ffffff;
+  color: var(--text-primary);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
 }
 
 body.reading-contrast-mode {
-  background-color: #09090b;
+  background: #ffffff;
   --sheet-bg: #ffffff;
   --text-primary: #000000;
-  --text-secondary: #18181b;
+  --text-secondary: #181818;
   --border-subtle: #000000;
 }
 
@@ -37,19 +38,14 @@ body.reading-contrast-mode .hq-wall {
   display: none;
 }
 
-body.reading-contrast-mode .tool-btn {
-  background-color: #ffffff;
-  color: #000000;
-  border-color: #000000;
-}
-
 .container {
-  width: 100%;
-  max-width: 66rem;
-  margin: 0 auto;
-  padding: 0 1rem;
   position: relative;
   z-index: 2;
+  width: 100%;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding-right: 1rem;
+  padding-left: 1rem;
 }
 
 .hidden {
@@ -58,191 +54,178 @@ body.reading-contrast-mode .tool-btn {
 
 .hq-wall {
   position: fixed;
+  z-index: 0;
   inset: 0;
   overflow: hidden;
-  z-index: 0;
+  background: #ffffff;
   pointer-events: none;
-}
-
-.hq-wall::after {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: rgba(255, 255, 255, 0.62);
-  content: "";
 }
 
 .hq-panel-grid {
   display: grid;
   width: 100%;
   height: 100%;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-auto-rows: 110px;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  grid-auto-rows: 90px;
   grid-auto-flow: dense;
-  gap: 6px;
+  gap: 0;
   overflow: hidden;
 }
 
 .hq-panel {
   position: relative;
-  grid-column: span 3;
-  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  margin: -1.5px;
   overflow: hidden;
   border: 3px solid #000000;
   background: #ffffff;
-  box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.55);
-}
-
-.hq-panel img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: grayscale(1) contrast(1.15);
-}
-
-.hq-panel.p-s {
-  grid-column: span 2;
-  grid-row: span 1;
-}
-
-.hq-panel.p-m {
-  grid-column: span 3;
-  grid-row: span 1;
-}
-
-.hq-panel.p-l {
-  grid-column: span 3;
-  grid-row: span 1;
-}
-
-.hq-panel.p-wide {
-  grid-column: span 4;
-  grid-row: span 1;
-}
-
-.hq-panel.p-tall {
-  grid-column: span 2;
-  grid-row: span 2;
-}
-
-.panel-tilt-1 {
-  transform: rotate(-0.7deg);
-}
-
-.panel-tilt-2 {
-  transform: rotate(0.45deg);
-}
-
-.panel-tilt-3 {
-  transform: rotate(0.85deg);
-}
-
-.hq-panel.is-css-art {
-  display: grid;
-  place-items: center;
-  background-color: #ffffff;
-  background-image:
-    radial-gradient(#09090b 0.8px, transparent 1px),
-    repeating-conic-gradient(from 8deg at 50% 50%, #ffffff 0deg 7deg, #d4d4d8 7deg 8deg, #ffffff 8deg 14deg);
-  background-size: 8px 8px, cover;
-}
-
-.hq-panel.art-2.is-css-art {
-  background-image:
-    radial-gradient(#09090b 0.75px, transparent 1px),
-    repeating-conic-gradient(from 25deg at 80% 50%, #ffffff 0deg 8deg, #a1a1aa 8deg 9deg, #ffffff 9deg 16deg);
-  background-size: 7px 7px, cover;
-}
-
-.hq-panel.art-3.is-css-art {
-  background-image:
-    radial-gradient(#09090b 1px, transparent 1.2px),
-    repeating-conic-gradient(from 195deg at 20% 50%, #ffffff 0deg 9deg, #d4d4d8 9deg 10deg, #ffffff 10deg 18deg);
-  background-size: 9px 9px, cover;
-}
-
-.hq-panel.art-4.is-css-art {
-  background-image:
-    radial-gradient(#52525b 0.8px, transparent 1px),
-    repeating-conic-gradient(from 90deg at 50% 120%, #ffffff 0deg 6deg, #d4d4d8 6deg 7deg, #ffffff 7deg 13deg);
-  background-size: 8px 8px, cover;
-}
-
-.hq-panel.art-5.is-css-art {
-  background-image:
-    radial-gradient(#09090b 0.7px, transparent 1px),
-    repeating-conic-gradient(from 270deg at 50% -20%, #ffffff 0deg 8deg, #a1a1aa 8deg 9deg, #ffffff 9deg 16deg);
-  background-size: 7px 7px, cover;
-}
-
-.hq-panel.art-6.is-css-art {
-  background-image:
-    radial-gradient(#52525b 0.9px, transparent 1.1px),
-    repeating-conic-gradient(from 35deg at 50% 50%, #ffffff 0deg 5deg, #d4d4d8 5deg 6deg, #ffffff 6deg 12deg);
-  background-size: 9px 9px, cover;
-}
-
-.hq-sfx {
-  position: relative;
-  z-index: 1;
-  padding: 0.05em 0.3em;
-  border: 3px solid #000000;
-  background: #ffffff;
-  color: #09090b;
-  font-family: "Bangers", Impact, sans-serif;
-  font-size: clamp(1.5rem, 5vw, 3.2rem);
-  letter-spacing: 0.06em;
-  transform: rotate(-5deg);
-}
-
-.speech-panel {
-  display: grid;
-  place-items: center;
-  padding: 0.5rem;
-  background: #ffffff;
-}
-
-.speech-balloon {
-  position: relative;
-  max-width: 95%;
-  padding: 0.65rem 0.85rem;
-  border: 2px solid #000000;
-  border-radius: 48%;
-  background: #ffffff;
-  color: #09090b;
-  font-family: "Chakra Petch", sans-serif;
-  font-size: clamp(0.65rem, 1.2vw, 0.9rem);
-  font-weight: 700;
-  line-height: 1.2;
+  color: #000000;
   text-align: center;
 }
 
-.speech-balloon::after {
+.hq-panel--onomatopoeia {
+  background-color: #ffffff;
+  background-image: radial-gradient(#000000 1px, transparent 1px);
+  background-size: 4px 4px;
+  font-family: "Bangers", Impact, sans-serif;
+  font-size: clamp(2rem, 7vw, 5rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  -webkit-text-stroke: 2px #ffffff;
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 #000000;
+  transform: rotate(-5deg);
+}
+
+.hq-panel--action {
+  background-color: #ffffff;
+  background-image: repeating-conic-gradient(
+    from 8deg,
+    #ffffff 0deg 8deg,
+    #000000 8deg 9deg,
+    #ffffff 9deg 17deg
+  );
+}
+
+.hq-panel--action.is-dark {
+  background-color: #000000;
+  background-image: repeating-conic-gradient(
+    from 18deg,
+    #000000 0deg 8deg,
+    #ffffff 8deg 9deg,
+    #000000 9deg 17deg
+  );
+}
+
+.hq-action-figure {
+  display: block;
+  width: 78%;
+  height: 82%;
+  object-fit: contain;
+}
+
+.hq-action-figure.hq-panel-image {
+  width: 100%;
+  height: 100%;
+  filter: grayscale(1) contrast(1.2);
+  object-fit: cover;
+}
+
+.hq-panel--conversation {
+  padding: 0.45rem;
+  background-image: radial-gradient(#555555 0.7px, transparent 0.8px);
+  background-size: 6px 6px;
+}
+
+.hq-panel--conversation::before {
   position: absolute;
-  bottom: -0.5rem;
-  left: 22%;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-right: 2px solid #000000;
-  border-bottom: 2px solid #000000;
+  bottom: 17%;
+  left: 23%;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-right: 3px solid #000000;
+  border-bottom: 3px solid #000000;
   background: #ffffff;
   content: "";
-  transform: skew(-25deg) rotate(35deg);
+  transform: rotate(38deg);
+}
+
+.hq-panel--conversation::after {
+  position: absolute;
+  inset: 15%;
+  border: 3px solid #000000;
+  border-radius: 45%;
+  background: #ffffff;
+  content: "";
+}
+
+.hq-panel--conversation {
+  isolation: isolate;
+  font-family: "Chakra Petch", sans-serif;
+  font-size: clamp(0.7rem, 1.5vw, 1rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hq-panel--conversation {
+  text-wrap: balance;
+}
+
+.hq-panel--conversation::selection {
+  background: #000000;
+  color: #ffffff;
+}
+
+.hq-panel--conversation {
+  overflow-wrap: anywhere;
+}
+
+.hq-panel--conversation {
+  padding: 0.8rem;
+}
+
+.hq-panel--conversation::after {
+  z-index: -1;
+}
+
+.hq-panel--caption {
+  align-content: center;
+  padding: 0.6rem;
+  background: #e7e7e7;
+  box-shadow: inset 0 0 0 6px #ffffff, inset 0 0 0 8px #000000;
+  font-family: "Chakra Petch", sans-serif;
+  font-size: clamp(0.7rem, 1.3vw, 1rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.hq-panel--black {
+  background: #000000;
+  color: #ffffff;
+  font-family: "Bangers", Impact, sans-serif;
+  font-size: clamp(1.25rem, 4vw, 3rem);
+  letter-spacing: 0.06em;
+  line-height: 1;
 }
 
 .topbar {
-  background: var(--sheet-bg);
-  border-bottom: 3px solid var(--ink-black);
   position: sticky;
-  top: 0;
   z-index: 20;
+  top: 0;
+  border: 3px solid #000000;
+  background: #ffffff;
+  box-shadow: var(--hard-shadow);
 }
 
 .topbar-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
 }
@@ -254,41 +237,41 @@ body.reading-contrast-mode .tool-btn {
 }
 
 .ucm-logo {
-  background-color: var(--marvel-red);
   padding: 0.08rem 0.5rem;
+  background: var(--marvel-red);
 }
 
 .ucm-logo span {
-  font-family: "Bangers", Impact, "Arial Black", sans-serif;
+  display: block;
   color: #ffffff;
+  font-family: "Bangers", Impact, "Arial Black", sans-serif;
   font-size: 1.75rem;
   letter-spacing: 0.04em;
   line-height: 1;
-  display: block;
 }
 
 .brand-subtitle {
+  color: var(--text-primary);
   font-family: "Chakra Petch", sans-serif;
   font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--text-primary);
 }
 
 .tool-btn {
+  padding: 0.3rem 0.75rem;
+  border: 2px solid #000000;
   background: #ffffff;
-  color: #09090b;
-  border: 2px solid #09090b;
+  color: #000000;
   font-family: "Chakra Petch", sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
-  padding: 0.3rem 0.75rem;
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
 .tool-btn:hover {
-  background: #e4e4e7;
+  background: #e4e4e4;
 }
 
 .tool-btn:active {
@@ -302,26 +285,26 @@ body.reading-contrast-mode .tool-btn {
 }
 
 .hero-header {
-  text-align: center;
   margin-bottom: 1.75rem;
-  background: var(--sheet-bg);
-  border-bottom: 4px solid var(--marvel-red);
   padding: 1.25rem 1.5rem;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  border: 3px solid #000000;
+  background: #ffffff;
+  box-shadow: var(--hard-shadow);
+  text-align: center;
 }
 
 .hero-title {
+  margin-bottom: 0.35rem;
+  color: var(--text-primary);
   font-family: "Bangers", Impact, sans-serif;
   font-size: clamp(1.9rem, 4.2vw, 2.75rem);
   letter-spacing: 0.04em;
-  color: var(--text-primary);
-  margin-bottom: 0.35rem;
 }
 
 .hero-subtitle {
-  color: var(--text-secondary);
   max-width: 44rem;
   margin: 0 auto;
+  color: var(--text-secondary);
   font-size: 0.94rem;
   font-weight: 500;
 }
@@ -335,25 +318,25 @@ body.reading-contrast-mode .tool-btn {
 
 @media (min-width: 820px) {
   .editorial-grid {
-    grid-template-columns: 6fr 6fr;
+    grid-template-columns: 1fr 1fr;
   }
 }
 
 .surface-sheet {
-  background: var(--sheet-bg);
   padding: 1.5rem;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
-  border-top: 4px solid var(--ink-black);
+  border: 3px solid #000000;
+  background: var(--sheet-bg);
+  box-shadow: var(--hard-shadow);
 }
 
 .section-heading {
-  font-family: "Bangers", Impact, sans-serif;
-  font-size: 1.45rem;
-  letter-spacing: 0.04em;
-  color: var(--text-primary);
   margin-bottom: 0.75rem;
   padding-bottom: 0.35rem;
   border-bottom: 2px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-family: "Bangers", Impact, sans-serif;
+  font-size: 1.45rem;
+  letter-spacing: 0.04em;
 }
 
 .form-sheet {
@@ -362,51 +345,115 @@ body.reading-contrast-mode .tool-btn {
   gap: 0.95rem;
 }
 
-.field-group label {
+.field-group {
+  min-width: 0;
+  border: 0;
+}
+
+.field-group > label,
+.work-style-group legend {
   display: block;
+  margin-bottom: 0.4rem;
+  color: var(--text-primary);
   font-family: "Chakra Petch", sans-serif;
   font-size: 0.88rem;
   font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 0.3rem;
 }
 
-.field-group input,
-.field-group select {
+.work-style-options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+}
+
+@media (min-width: 600px) {
+  .work-style-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.work-style-card {
+  position: relative;
+  display: flex;
+  min-height: 5.2rem;
+  flex-direction: column;
+  gap: 0.12rem;
+  padding: 0.65rem 0.7rem 0.65rem 2rem;
+  border: 2px solid #000000;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.work-style-card:has(input:checked) {
+  background: #ededed;
+  box-shadow: inset 0 0 0 2px #000000;
+}
+
+.work-style-card input {
+  position: absolute;
+  top: 0.85rem;
+  left: 0.6rem;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--marvel-red);
+}
+
+.work-style-card:focus-within {
+  outline: 3px solid var(--marvel-red);
+  outline-offset: 2px;
+}
+
+.option-title {
+  font-family: "Chakra Petch", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.option-description {
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.field-group input[type="text"],
+.field-group textarea {
   width: 100%;
-  background: #ffffff;
-  border: 1.5px solid #71717a;
-  color: #09090b;
   padding: 0.6rem 0.75rem;
+  border: 2px solid #000000;
+  background: #ffffff;
+  color: #000000;
+  font: inherit;
   font-size: 0.9rem;
-  font-weight: 500;
-  transition: border-color 0.15s ease;
 }
 
-.field-group input:focus,
-.field-group select:focus {
-  outline: none;
-  border-color: var(--marvel-red);
-  background: #ffffff;
+.field-group input[type="text"]:focus,
+.field-group textarea:focus {
+  outline: 3px solid var(--marvel-red);
+  outline-offset: 1px;
+}
+
+.field-group input::placeholder {
+  color: #555555;
 }
 
 .consent-line {
   padding-top: 0.25rem;
-  font-size: 0.8rem;
   color: var(--text-secondary);
+  font-size: 0.8rem;
 }
 
 .consent-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   cursor: pointer;
 }
 
 .consent-row input[type="checkbox"] {
-  accent-color: var(--marvel-red);
   width: 1rem;
   height: 1rem;
+  flex: 0 0 auto;
+  accent-color: var(--marvel-red);
   cursor: pointer;
 }
 
@@ -416,10 +463,10 @@ body.reading-contrast-mode .tool-btn {
 }
 
 .privacy-drawer summary {
-  cursor: pointer;
+  color: var(--text-secondary);
   font-weight: 600;
   text-decoration: underline;
-  color: var(--text-secondary);
+  cursor: pointer;
 }
 
 .privacy-drawer p {
@@ -429,13 +476,14 @@ body.reading-contrast-mode .tool-btn {
 
 .btn-marvel {
   margin-top: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: 3px solid #000000;
   background: var(--marvel-red);
   color: #ffffff;
+  box-shadow: 4px 4px 0 #000000;
   font-family: "Bangers", Impact, sans-serif;
   font-size: 1.35rem;
   letter-spacing: 0.06em;
-  border: none;
-  padding: 0.75rem 1rem;
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
@@ -445,70 +493,120 @@ body.reading-contrast-mode .tool-btn {
 }
 
 .btn-marvel:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000000;
 }
 
-.btn-marvel.btn-clicked {
-  animation: comicShake 0.35s ease;
-}
-
-@keyframes comicShake {
-  0%, 100% { transform: scale(1); }
-  25% { transform: scale(0.96); }
-  50% { transform: scale(1.02); }
+.btn-marvel:disabled {
+  cursor: wait;
 }
 
 .error-banner {
+  padding: 0.65rem 0.85rem;
+  background: var(--marvel-red);
+  color: #ffffff;
   font-size: 0.84rem;
   font-weight: 700;
-  color: #ffffff;
-  background: var(--marvel-red);
-  padding: 0.65rem 0.85rem;
 }
 
 .placeholder-intro {
-  font-size: 0.88rem;
-  color: var(--text-secondary);
   margin-bottom: 1rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
 }
 
 .hero-roster-preview {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.85rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 600px) {
+  .hero-roster-preview {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .roster-item {
-  text-align: center;
-  padding: 0.35rem;
-  transition: transform 0.2s ease;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 0.86;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  padding: 0.65rem 0.4rem;
+  overflow: hidden;
+  border: 3px solid #000000;
+  background-color: #ffffff;
+  background-image: radial-gradient(#b5b5b5 0.75px, transparent 0.9px);
+  background-size: 7px 7px;
+  color: #000000;
+  box-shadow: 4px 4px 0 #000000;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
-.roster-tilt-0 { transform: rotate(-2deg); }
-.roster-tilt-1 { transform: rotate(-1deg); }
-.roster-tilt-2 { transform: rotate(0deg); }
-.roster-tilt-3 { transform: rotate(1deg); }
-.roster-tilt-4 { transform: rotate(2deg); }
+.roster-tilt-0 { transform: rotate(-1.5deg); }
+.roster-tilt-1 { transform: rotate(-0.9deg); }
+.roster-tilt-2 { transform: rotate(-0.3deg); }
+.roster-tilt-3 { transform: rotate(0.3deg); }
+.roster-tilt-4 { transform: rotate(0.9deg); }
+.roster-tilt-5 { transform: rotate(1.5deg); }
 
-.roster-item:hover {
-  transform: scale(1.07) rotate(0deg) !important;
+.roster-item:hover,
+.roster-item:focus-visible {
+  z-index: 1;
+  transform: translateY(-4px) rotate(0deg) !important;
+  box-shadow: 6px 8px 0 #000000;
+}
+
+.roster-item:focus-visible {
+  outline: 3px solid var(--marvel-red);
+  outline-offset: 3px;
+}
+
+.roster-item[aria-pressed="true"] {
+  border-color: var(--marvel-red);
 }
 
 .roster-item img {
-  width: 100%;
-  height: 5.5rem;
-  object-fit: contain;
-  filter: drop-shadow(2px 3px 4px rgba(0, 0, 0, 0.35));
   display: block;
+  width: min(100%, 7rem);
+  min-height: 0;
+  flex: 1;
+  object-fit: contain;
 }
 
-.roster-item span {
+.roster-item .hero-card-name {
+  display: block;
+  max-width: 100%;
+  font-family: "Bangers", Impact, sans-serif;
+  font-size: clamp(0.9rem, 1.8vw, 1.2rem);
+  line-height: 1.05;
+}
+
+.archetype-label {
   display: inline-block;
-  margin-top: 0.35rem;
+  max-width: 100%;
+  padding: 0.12rem 0.3rem;
+  border: 2px solid #000000;
+  background: #e7e7e7;
   font-family: "Chakra Petch", sans-serif;
-  font-size: 0.76rem;
+  font-size: 0.58rem;
   font-weight: 700;
-  color: var(--text-primary);
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.archetype-summary {
+  margin-top: 1rem;
+  padding: 0.7rem;
+  border: 3px solid #000000;
+  background: #ffffff;
+  box-shadow: 4px 4px 0 #000000;
+  font-size: 0.86rem;
 }
 
 .loading-state {
@@ -518,32 +616,27 @@ body.reading-contrast-mode .tool-btn {
 
 .comic-loader-burst {
   display: inline-block;
+  padding: 0.35rem 1.2rem;
+  border: 3px solid #000000;
   background: var(--marvel-red);
   color: #ffffff;
   font-family: "Bangers", Impact, sans-serif;
   font-size: 2.3rem;
-  padding: 0.35rem 1.2rem;
-  animation: pulsePow 0.6s infinite alternate ease-in-out;
-}
-
-@keyframes pulsePow {
-  from { transform: scale(0.94); }
-  to { transform: scale(1.06); }
 }
 
 .loading-title {
+  margin-top: 1rem;
   font-family: "Bangers", Impact, sans-serif;
   font-size: 1.3rem;
-  margin-top: 1rem;
   letter-spacing: 0.05em;
 }
 
 .loading-bar {
-  margin: 0.75rem auto 0;
   max-width: 16rem;
   height: 0.6rem;
-  background: #e4e4e7;
+  margin: 0.75rem auto 0;
   overflow: hidden;
+  background: #e4e4e4;
 }
 
 .loading-bar-fill {
@@ -561,35 +654,26 @@ body.reading-contrast-mode .tool-btn {
 .result-topbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
   padding-bottom: 0.65rem;
   border-bottom: 2px solid var(--border-subtle);
-  margin-bottom: 1rem;
 }
 
 .result-tag {
-  font-family: "Chakra Petch", sans-serif;
-  font-size: 0.78rem;
-  font-weight: 700;
   color: var(--text-secondary);
-}
-
-.match-badge {
-  background: var(--marvel-red);
-  color: #ffffff;
   font-family: "Chakra Petch", sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
-  padding: 0.15rem 0.55rem;
 }
 
 .analysis-source-badge {
+  padding: 0.1rem 0.45rem;
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   font-size: 0.7rem;
-  padding: 0.1rem 0.45rem;
 }
 
 .hero-showcase {
@@ -599,34 +683,58 @@ body.reading-contrast-mode .tool-btn {
   margin-bottom: 1.15rem;
 }
 
-.hero-showcase img {
-  width: 6.5rem;
-  height: 6.5rem;
-  object-fit: contain;
-  filter: drop-shadow(3px 4px 4px rgba(0, 0, 0, 0.35));
-  animation: heroPopIn 0.4s ease-out;
+.result-emblem-frame {
+  position: relative;
+  display: grid;
+  width: 9rem;
+  height: 9rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 3px solid #000000;
+  background-color: #ffffff;
+  background-image: radial-gradient(#b5b5b5 0.75px, transparent 0.9px);
+  background-size: 7px 7px;
+  box-shadow: 5px 5px 0 #000000;
 }
 
-@keyframes heroPopIn {
-  from { transform: scale(0.6); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+.result-emblem-frame img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+}
+
+.match-badge {
+  position: absolute;
+  right: -1.5rem;
+  bottom: -0.75rem;
+  max-width: 7rem;
+  padding: 0.2rem 0.45rem;
+  border: 2px solid #000000;
+  border-radius: 1rem;
+  background: #ffffff;
+  color: #000000;
+  font-family: "Chakra Petch", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
 }
 
 .alter-ego {
   display: block;
+  margin-bottom: 0.15rem;
+  color: var(--marvel-red);
   font-family: "Chakra Petch", sans-serif;
   font-size: 0.76rem;
   font-weight: 700;
-  color: var(--marvel-red);
   text-transform: uppercase;
-  margin-bottom: 0.15rem;
 }
 
 .hero-name {
+  color: var(--text-primary);
   font-family: "Bangers", Impact, sans-serif;
   font-size: 2rem;
   letter-spacing: 0.04em;
-  color: var(--text-primary);
   line-height: 1.05;
 }
 
@@ -639,63 +747,35 @@ body.reading-contrast-mode .tool-btn {
 
 .narrative-block {
   padding-left: 0.85rem;
-  border-left: 3px solid var(--ink-black);
+  border-left: 3px solid #000000;
 }
 
 .narrative-block.accent-border {
   border-left-color: var(--marvel-red);
 }
 
-.narrative-block.success-border {
-  border-left-color: var(--ink-black);
-}
-
 .narrative-block h3 {
+  margin-bottom: 0.25rem;
+  color: var(--text-primary);
   font-family: "Chakra Petch", sans-serif;
   font-size: 0.84rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--text-primary);
-  margin-bottom: 0.25rem;
 }
 
 .narrative-block p {
   color: var(--text-secondary);
-}
-
-.comic-fx-overlay {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.comic-burst-word {
-  background: #ffffff;
-  color: #09090b;
-  font-family: "Bangers", Impact, sans-serif;
-  font-size: 4rem;
-  padding: 0.4rem 1.6rem;
-  border: 3px solid var(--ink-black);
-  animation: burstOut 0.55s ease-out forwards;
-}
-
-@keyframes burstOut {
-  0% { transform: scale(0.3); opacity: 1; }
-  60% { transform: scale(1.1); opacity: 1; }
-  100% { transform: scale(1.3); opacity: 0; }
+  overflow-wrap: anywhere;
 }
 
 .footer {
-  background: var(--sheet-bg);
-  border-top: 3px solid var(--ink-black);
-  padding: 0.75rem 0;
-  font-size: 0.74rem;
   position: relative;
   z-index: 2;
+  padding: 0.75rem 0;
+  border: 3px solid #000000;
+  background: #ffffff;
+  box-shadow: var(--hard-shadow);
+  font-size: 0.74rem;
 }
 
 .footer-content {
@@ -706,8 +786,8 @@ body.reading-contrast-mode .tool-btn {
 }
 
 .footer-credits {
-  font-size: 0.68rem;
   color: var(--text-secondary);
+  font-size: 0.68rem;
 }
 
 @media (max-width: 600px) {
@@ -716,8 +796,9 @@ body.reading-contrast-mode .tool-btn {
   }
 
   .brand-subtitle {
-    max-width: 10rem;
-    font-size: 0.72rem;
+    max-width: 9rem;
+    font-size: 0.7rem;
+    line-height: 1.2;
   }
 
   .tool-btn {
@@ -725,25 +806,13 @@ body.reading-contrast-mode .tool-btn {
     font-size: 0.7rem;
   }
 
-  .hq-panel-grid {
-    grid-auto-rows: 90px;
-    gap: 4px;
-  }
-
-  .hq-panel.p-l {
-    grid-column: span 4;
-  }
-
-  .hq-panel.p-wide {
-    grid-column: span 5;
-  }
-
-  .hero-roster-preview {
-    gap: 0.4rem;
-  }
-
   .surface-sheet {
     padding: 1rem;
+  }
+
+  .result-emblem-frame {
+    width: 7rem;
+    height: 7rem;
   }
 }
 

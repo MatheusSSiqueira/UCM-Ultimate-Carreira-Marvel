@@ -8,5 +8,5 @@
 6. Desmarque a autorização ou deixe um campo curto; confirme a validação acessível no navegador e que a consulta não é enviada.
 7. Desconecte a rede durante uma consulta e, separadamente, simule uma resposta HTML 502; confirme que cada falha apresenta uma mensagem amigável e permite nova tentativa.
 8. Ative o Modo Leitura, recarregue a página na mesma sessão e confirme que a preferência permanece; verifique também a navegação e o envio somente pelo teclado.
-9. Emule um dispositivo móvel ou abra a página em uma tela estreita; confirme que o formulário, as mensagens e o resultado continuam legíveis e utilizáveis.
+9. Em 360 px, 768 px e 1280 px de largura, confirme que o mosaico cobre o fundo sem espaços vazios, que os seis quadros de personagens ficam em duas colunas no celular e três no desktop e que textos, mensagens e resultado continuam legíveis.
 10. Use a função de impressão do navegador e confirme que o conteúdo principal permanece legível na visualização de impressão.

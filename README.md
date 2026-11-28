@@ -8,7 +8,7 @@ Aplicação web que relaciona o perfil profissional informado por você a um arq
 - Análise por IA com Google Gemini ou análise por regras quando a chave não está configurada ou o serviço não pode ser usado.
 - Recomendações estruturadas: compatibilidade, análise do perfil, orientação de carreira e próximo passo.
 - Indicação da origem da análise no resultado.
-- Interface responsiva, modo de leitura e ilustrações originais em SVG e CSS.
+- Interface responsiva, modo de leitura, quadros de personagens e mosaico decorativo feitos com SVG e CSS originais.
 - Limite de consultas em memória para reduzir solicitações excessivas.
 
 ## Como executar localmente
@@ -96,7 +96,7 @@ O roteiro de verificação manual da interface está em [`tests/frontend_smoke.m
 
 - O limite de consultas é mantido em memória no processo. Ele é reiniciado quando o servidor reinicia e não é compartilhado entre várias instâncias.
 - Sem uma chave Gemini válida, ou quando uma solicitação ao serviço falha, a aplicação usa regras locais para gerar o resultado.
-- As fontes da interface são carregadas pelo Google Fonts e podem não estar disponíveis sem conexão externa; fontes de contingência são usadas nesse caso.
+- As fontes Bangers, Chakra Petch e Inter são carregadas pelo Google Fonts; precisam de conexão externa e têm fontes de contingência locais do sistema. A política CSP permite apenas a folha de estilos do Google Fonts e seus arquivos de fonte.
 - O projeto não inclui imagens de quadrinhos ou logotipos protegidos. Consulte [`app/static/img/hq/LEIAME.md`](app/static/img/hq/LEIAME.md) antes de adicionar imagens aos painéis.
 
 ## Segurança e privacidade
@@ -108,13 +108,6 @@ A API valida os campos e seus limites de tamanho; a entrada tem caracteres de co
 ## Licença
 
 O código é distribuído sob a licença MIT. Este é um projeto independente, sem vínculo com a Marvel ou a Disney. Os nomes de personagens e as marcas pertencem aos seus respectivos titulares. O uso é demonstrativo e não comercial.
-
-## Autor
-
-Matheus de Souza Siqueira — projeto pessoal de portfólio.
-
-- [Portfólio](https://matheusssiqueira.github.io/portfolio)
-- [Repositório](https://github.com/MatheusSSiqueira/UCM-Ultimate-Carreira-Marvel)
 
 ## Roadmap
 
