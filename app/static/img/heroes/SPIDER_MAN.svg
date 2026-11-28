@@ -1,8 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-  <circle cx="100" cy="100" r="88" fill="#fff" stroke="#000" stroke-width="8"/>
-  <circle cx="100" cy="100" r="65" fill="none" stroke="#ed1d24" stroke-width="7"/>
-  <circle cx="100" cy="100" r="42" fill="none" stroke="#000" stroke-width="5"/>
-  <circle cx="100" cy="100" r="18" fill="#ed1d24" stroke="#000" stroke-width="5"/>
-  <path d="M100 13v174M13 100h174M38 38l124 124M162 38 38 162" fill="none" stroke="#000" stroke-width="5"/>
-  <path d="m100 35 6 59 59 6-59 6-6 59-6-59-59-6 59-6z" fill="none" stroke="#ed1d24" stroke-width="4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" color="#000000">
+  <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="7"/>
+  <circle cx="100" cy="100" r="65" fill="none" stroke="currentColor" stroke-width="5"/>
+  <circle cx="100" cy="100" r="42" fill="none" stroke="#ed1d24" stroke-width="5"/>
+  <circle cx="100" cy="100" r="18" fill="none" stroke="currentColor" stroke-width="5"/>
+  <path d="M100 12v176M12 100h176M38 38l124 124M162 38 38 162M67 18l33 82 33-82M182 67l-82 33 82 33M133 182l-33-82-33 82M18 133l82-33-82-33" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4"/>
 </svg>

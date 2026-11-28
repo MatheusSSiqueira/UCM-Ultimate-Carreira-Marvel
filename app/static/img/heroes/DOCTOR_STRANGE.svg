@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-  <circle cx="100" cy="100" r="87" fill="#fff" stroke="#000" stroke-width="7"/>
-  <circle cx="100" cy="100" r="69" fill="none" stroke="#ed1d24" stroke-width="7"/>
-  <circle cx="100" cy="100" r="49" fill="none" stroke="#000" stroke-width="5"/>
-  <circle cx="100" cy="100" r="28" fill="none" stroke="#ed1d24" stroke-width="7"/>
-  <path d="M100 9v35m0 112v35M9 100h35m112 0h35M35 35l25 25m80 80 25 25m0-130-25 25M60 140l-25 25" stroke="#000" stroke-width="6"/>
-  <path d="m100 69 8 23 23 8-23 8-8 23-8-23-23-8 23-8z" fill="#000"/>
-  <path d="m99 5 7 11-7 11-7-11zm0 168 7 11-7 11-7-11z" fill="#ed1d24"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" color="#000000">
+  <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="6"/>
+  <circle cx="100" cy="100" r="68" fill="none" stroke="currentColor" stroke-width="5"/>
+  <circle cx="100" cy="100" r="47" fill="none" stroke="currentColor" stroke-width="5"/>
+  <circle cx="100" cy="100" r="25" fill="none" stroke="#ed1d24" stroke-width="6"/>
+  <path d="m100 12 8 13-8 13-8-13zm0 150 8 13-8 13-8-13zM12 100l13-8 13 8-13 8zm150 0 13-8 13 8-13 8zM38 38l15 3 3 15-15-3zm106 106 15 3 3 15-15-3zm0-106-3 15-15 3 3-15zM56 144l-3 15-15 3 3-15z" fill="currentColor"/>
+  <path d="m100 68 9 23 23 9-23 9-9 23-9-23-23-9 23-9z" fill="none" stroke="currentColor" stroke-width="6"/>
+  <path d="m100 88 12 12-12 12-12-12z" fill="#ed1d24"/>
 </svg>

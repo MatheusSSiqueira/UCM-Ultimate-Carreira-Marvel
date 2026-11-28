@@ -8,7 +8,7 @@ Aplicação web que relaciona o perfil profissional informado por você a um arq
 - Análise por IA com Google Gemini ou análise por regras quando a chave não está configurada ou o serviço não pode ser usado.
 - Recomendações estruturadas: compatibilidade, análise do perfil, orientação de carreira e próximo passo.
 - Indicação da origem da análise no resultado.
-- Interface responsiva, quadros de personagens e mosaico decorativo feitos com SVG e CSS originais.
+- Interface responsiva com os temas HQ e Escuro, quadros de personagens em SVG original e fundos ilustrados sem imagens externas no tema Escuro.
 - Limite de consultas em memória para reduzir solicitações excessivas.
 
 ## Como executar localmente
@@ -72,8 +72,10 @@ O roteiro de verificação manual da interface está em [`tests/frontend_smoke.m
 │       ├── app.js
 │       ├── index.html
 │       ├── styles.css
+│       ├── theme-init.js
 │       └── img/
-│           ├── heroes/          # Emblemas originais em SVG
+│           ├── heroes/          # Símbolos originais em SVG
+│           │   └── LEIAME.md   # Orientações para símbolos
 │           └── hq/LEIAME.md     # Orientações para imagens opcionais
 ├── tests/
 │   ├── __init__.py

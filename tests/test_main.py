@@ -98,6 +98,11 @@ def test_home_page_title_contains_official_product_name():
     assert response.text.split("<body>", maxsplit=1)[1].startswith(
         '<div id="hqWall" class="hq-wall" aria-hidden="true"></div>'
     )
+    assert '<html lang="pt-BR" data-theme="hq">' in response.text
+    assert '<script src="/static/theme-init.js"></script>' in response.text
+    assert 'id="btnTheme"' in response.text
+    assert 'aria-label="Alternar entre tema HQ e tema escuro"' in response.text
+    assert ">Tema: HQ</button>" in response.text
     assert '<span class="brand-subtitle">ULTIMATE CARREIRA MARVEL</span>' in response.text
     assert (
         "UCM - Ultimate Carreira Marvel | Projeto pessoal de portfólio | Código aberto (MIT) "
@@ -158,6 +163,7 @@ def test_separated_frontend_assets_served():
     html_res = client.get("/")
     css_res = client.get("/static/styles.css")
     js_res = client.get("/static/app.js")
+    theme_init_res = client.get("/static/theme-init.js")
 
     assert html_res.status_code == 200
     assert "text/html" in html_res.headers["content-type"]
@@ -170,6 +176,11 @@ def test_separated_frontend_assets_served():
     assert js_res.status_code == 200
     assert any(
         mime in js_res.headers["content-type"]
+        for mime in ("application/javascript", "text/javascript")
+    )
+    assert theme_init_res.status_code == 200
+    assert any(
+        mime in theme_init_res.headers["content-type"]
         for mime in ("application/javascript", "text/javascript")
     )
 
@@ -216,14 +227,16 @@ def test_successful_hero_match(mock_ai):
     "hero_key",
     [hero.value for hero in HeroKey],
 )
-def test_original_hero_emblems_are_served(hero_key):
+def test_original_hero_symbols_are_served(hero_key):
     response = client.get(f"/static/img/heroes/{hero_key}.svg")
 
     assert response.status_code == 200
     assert "image/svg+xml" in response.headers["content-type"]
+    assert 'viewBox="0 0 200 200"' in response.text
+    assert len(response.content) <= 80 * 1024
 
 
-def test_original_hero_emblems_are_distinct():
+def test_original_hero_symbols_are_distinct():
     emblems = [
         client.get(f"/static/img/heroes/{hero.value}.svg").text
         for hero in HeroKey

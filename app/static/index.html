@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="hq">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UCM - Ultimate Carreira Marvel</title>
   <meta name="description" content="Descubra qual herói da Marvel representa seu perfil profissional e receba um plano de carreira personalizado." />
   <meta name="theme-color" content="#ffffff" />
+  <script src="/static/theme-init.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -23,6 +24,8 @@
         <span class="brand-subtitle">ULTIMATE CARREIRA MARVEL</span>
       </div>
 
+      <button id="btnTheme" type="button" class="tool-btn" aria-pressed="false"
+        aria-label="Alternar entre tema HQ e tema escuro">Tema: HQ</button>
     </div>
   </header>
 
@@ -143,6 +146,7 @@
           <div class="hero-showcase">
             <div class="result-emblem-frame">
               <img id="heroImage" alt="" />
+              <span id="heroImageFallback" class="hero-image-fallback hidden" aria-hidden="true"></span>
               <span id="compatibilityBadge" class="match-badge"></span>
             </div>
             <div class="hero-identity">

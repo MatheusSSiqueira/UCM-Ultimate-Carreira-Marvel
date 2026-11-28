@@ -22,6 +22,8 @@ const REQUIRED_ELEMENTS = {
   careerAdvice: "careerAdvice",
   nextStep: "nextStep",
   privacyNotice: "privacyNotice",
+  btnTheme: "btnTheme",
+  heroImageFallback: "heroImageFallback",
 };
 
 const HERO_CHARACTERS = [
@@ -67,8 +69,8 @@ const PANEL_SPANS = [
 ];
 const BACKGROUND_SEED = 0x4d415256;
 const BACKGROUND_PANEL_COUNT = 70;
-const HQ_IMAGE_COUNT = 12;
-let availableHqImagesPromise;
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const DARK_SCENE_SEED = 0x55434d31;
 const ACTION_SILHOUETTE = `
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
     <path d="M75 48 28 72l24 7-16 32 48-38z" fill="#000"/>
@@ -195,35 +197,207 @@ function renderHqWall(dom) {
     grid.appendChild(buildPanel(type, index, random));
   });
   dom.hqWall.replaceChildren(grid);
-  loadAvailableHqImages().then((imagePaths) => {
-    const actionImages = grid.querySelectorAll(".hq-panel--action img");
-    actionImages.forEach((image, index) => {
-      if (imagePaths.length === 0) return;
-      image.classList.add("hq-panel-image");
-      image.src = imagePaths[index % imagePaths.length];
-    });
-  });
 }
 
-function loadAvailableHqImages() {
-  if (!availableHqImagesPromise) {
-    const checks = Array.from({ length: HQ_IMAGE_COUNT }, (_, index) => {
-      const fileName = `painel-${String(index + 1).padStart(2, "0")}.jpg`;
-      const imagePath = `/static/img/hq/${fileName}`;
-      return fetch(imagePath, { method: "HEAD" })
-        .then((response) => response.ok ? imagePath : null)
-        .catch(() => null);
-    });
-    availableHqImagesPromise = Promise.all(checks).then((paths) => paths.filter(Boolean));
+function createSvgElement(name, attributes = {}) {
+  const element = document.createElementNS(SVG_NAMESPACE, name);
+  Object.entries(attributes).forEach(([attribute, value]) => {
+    element.setAttribute(attribute, String(value));
+  });
+  return element;
+}
+
+function createSkylinePaths(seed, baseline, widthRange, heightRange) {
+  const random = createSeededRandom(seed);
+  let x = -24;
+  let buildings = "";
+  let windows = "";
+
+  while (x < 1464) {
+    const width = widthRange[0] + Math.floor(random() * (widthRange[1] - widthRange[0]));
+    const height = heightRange[0] + Math.floor(random() * (heightRange[1] - heightRange[0]));
+    const top = baseline - height;
+    buildings += `M${x} ${baseline}V${top}h${width}v${height}z`;
+    for (let windowY = top + 18; windowY < baseline - 14; windowY += 28) {
+      for (let windowX = x + 10; windowX < x + width - 8; windowX += 19) {
+        if (random() > 0.67) windows += `M${windowX} ${windowY}h7v10h-7z`;
+      }
+    }
+    x += width + 5;
   }
-  return availableHqImagesPromise;
+  return { buildings, windows };
+}
+
+function appendSkyline(svg, { className, seed, baseline, widthRange, heightRange, fill }) {
+  const layer = createSvgElement("g", { class: className });
+  const paths = createSkylinePaths(seed, baseline, widthRange, heightRange);
+  layer.append(
+    createSvgElement("path", { d: paths.buildings, fill }),
+    createSvgElement("path", {
+      d: paths.windows,
+      fill: "#b7c1d1",
+      opacity: "0.66",
+    }),
+  );
+  svg.appendChild(layer);
+}
+
+function createHeroSilhouette(transform, capePath, bodyPath) {
+  const group = createSvgElement("g", { transform, fill: "#000000" });
+  group.append(
+    createSvgElement("path", { d: capePath }),
+    createSvgElement("path", { d: bodyPath }),
+  );
+  return group;
+}
+
+function createDarkScene() {
+  const scene = createSvgElement("svg", {
+    class: "dark-scene",
+    viewBox: "0 0 1440 900",
+    preserveAspectRatio: "xMidYMid slice",
+    focusable: "false",
+  });
+  scene.appendChild(createSvgElement("rect", {
+    width: "1440",
+    height: "900",
+    fill: "#0b0d12",
+  }));
+
+  const stars = createSeededRandom(DARK_SCENE_SEED);
+  for (let index = 0; index < 32; index += 1) {
+    scene.appendChild(createSvgElement("circle", {
+      cx: Math.floor(stars() * 1440),
+      cy: Math.floor(stars() * 510),
+      r: (stars() * 1.35 + 0.45).toFixed(2),
+      fill: "#d8deea",
+      opacity: (stars() * 0.55 + 0.25).toFixed(2),
+    }));
+  }
+
+  scene.append(
+    createSvgElement("circle", {
+      cx: "840",
+      cy: "198",
+      r: "96",
+      fill: "#747d8d",
+    }),
+    createSvgElement("circle", {
+      cx: "884",
+      cy: "171",
+      r: "91",
+      fill: "#0b0d12",
+    }),
+    createSvgElement("circle", {
+      cx: "808",
+      cy: "165",
+      r: "8",
+      fill: "#8992a1",
+      opacity: "0.48",
+    }),
+    createSvgElement("circle", {
+      cx: "824",
+      cy: "218",
+      r: "5",
+      fill: "#8992a1",
+      opacity: "0.42",
+    }),
+    createSvgElement("path", {
+      d: "M80 260h95m-58 24h52m741-4h104m-64 23h89",
+      fill: "none",
+      stroke: "#202632",
+      "stroke-width": "3",
+      opacity: "0.75",
+    }),
+  );
+
+  scene.appendChild(createHeroSilhouette(
+    "translate(725 212) scale(0.82)",
+    "M-9 22C-45 11-71 2-112-24-93 10-79 35-48 54l29 8z",
+    "M-7 12c-10-19-3-35 12-36 13-1 19 14 12 28l18 13 27 3-3 11-37-4-16-16-7 25 22 28-10 8-29-28 1-27-27 21-9-9 29-34z",
+  ));
+
+  appendSkyline(scene, {
+    className: "skyline-layer skyline-layer--far",
+    seed: DARK_SCENE_SEED + 1,
+    baseline: 610,
+    widthRange: [42, 84],
+    heightRange: [115, 270],
+    fill: "#18202c",
+  });
+  appendSkyline(scene, {
+    className: "skyline-layer skyline-layer--middle",
+    seed: DARK_SCENE_SEED + 2,
+    baseline: 735,
+    widthRange: [55, 102],
+    heightRange: [145, 355],
+    fill: "#121923",
+  });
+  appendSkyline(scene, {
+    className: "skyline-layer skyline-layer--front",
+    seed: DARK_SCENE_SEED + 3,
+    baseline: 900,
+    widthRange: [72, 132],
+    heightRange: [150, 305],
+    fill: "#10151e",
+  });
+
+  scene.appendChild(createHeroSilhouette(
+    "translate(290 566) scale(1.05)",
+    "M-12 37c-42 6-66 16-96 48 31-4 60-8 94-2l18-16z",
+    "M-7 17c-8-16-1-30 11-30s18 13 11 27l14 14-8 13-20-9-13 22-18-2 14-26zM-22 49l-25 34 8 8 29-25 18 23 10-7-16-34z",
+  ));
+  scene.appendChild(createHeroSilhouette(
+    "translate(1115 649) scale(0.84)",
+    "M-10 24c-25-3-44 4-64 26 25-2 44 2 65 14l12-17z",
+    "M-8 11c-8-15-2-26 10-26s17 12 10 25l13 17-9 15-19-11-12 28h-13l9-38zM-15 51l-19 31 9 5 21-27 17 26 9-6-15-35z",
+  ));
+
+  scene.append(
+    createSvgElement("rect", {
+      x: "800",
+      y: "569",
+      width: "105",
+      height: "37",
+      rx: "2",
+      fill: "#171c26",
+      stroke: "#ed1d24",
+      "stroke-width": "2",
+      opacity: "0.9",
+    }),
+    createSvgElement("text", {
+      x: "852",
+      y: "595",
+      fill: "#ed1d24",
+      "font-family": "Chakra Petch, sans-serif",
+      "font-size": "22",
+      "font-weight": "700",
+      "letter-spacing": "3",
+      "text-anchor": "middle",
+      filter: "drop-shadow(0 0 2px #ed1d24)",
+      opacity: "0.9",
+    }),
+  );
+  scene.lastChild.textContent = "UCM";
+  return scene;
+}
+
+function renderActiveBackground(dom) {
+  if (document.documentElement.dataset.theme === "dark") {
+    dom.hqWall.replaceChildren(createDarkScene());
+  } else {
+    renderHqWall(dom);
+  }
 }
 
 function initHqWallResize(dom) {
   let resizeTimer;
   window.addEventListener("resize", () => {
+    if (document.documentElement.dataset.theme !== "hq") return;
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => renderHqWall(dom), 250);
+    resizeTimer = window.setTimeout(() => {
+      if (document.documentElement.dataset.theme === "hq") renderHqWall(dom);
+    }, 250);
   });
 }
 
@@ -408,6 +582,14 @@ async function requestHeroMatch(payload) {
 
 function renderHeroMatch(dom, data) {
   const heroKey = HERO_IMAGE_PATHS[data.hero_key] ? data.hero_key : "IRON_MAN";
+  const hero = HERO_BY_KEY.get(heroKey);
+  dom.heroImageFallback.textContent = hero.name.slice(0, 1);
+  dom.heroImageFallback.classList.add("hidden");
+  dom.heroImage.classList.remove("hidden");
+  dom.heroImage.onerror = () => {
+    dom.heroImage.classList.add("hidden");
+    dom.heroImageFallback.classList.remove("hidden");
+  };
   dom.heroImage.src = HERO_IMAGE_PATHS[heroKey];
   dom.heroName.textContent = String(data.hero_name ?? "");
   dom.heroName.setAttribute("tabindex", "-1");
@@ -426,15 +608,45 @@ function renderHeroMatch(dom, data) {
   dom.heroName.focus();
 }
 
+function updateThemeButton(dom) {
+  const isDark = document.documentElement.dataset.theme === "dark";
+  dom.btnTheme.textContent = isDark ? "Tema: Escuro" : "Tema: HQ";
+  dom.btnTheme.setAttribute("aria-pressed", String(isDark));
+  document.querySelector('meta[name="theme-color"]').content = isDark ? "#0b0d12" : "#ffffff";
+}
+
+function setTheme(dom, theme, persist = true) {
+  document.documentElement.dataset.theme = theme;
+  updateThemeButton(dom);
+  renderActiveBackground(dom);
+
+  if (persist) {
+    try {
+      window.localStorage.setItem("ucm-theme", theme);
+    } catch (error) {
+      console.warn("Não foi possível salvar a preferência de tema.", error);
+    }
+  }
+}
+
+function initTheme(dom) {
+  updateThemeButton(dom);
+  renderActiveBackground(dom);
+  dom.btnTheme.addEventListener("click", () => {
+    const nextTheme = document.documentElement.dataset.theme === "dark" ? "hq" : "dark";
+    setTheme(dom, nextTheme);
+  });
+}
+
 function renderHeroRoster(dom, heroes) {
   dom.heroRosterGrid.replaceChildren();
-  heroes.forEach((hero, index) => {
+  heroes.forEach((hero) => {
     const metadata = HERO_BY_KEY.get(hero.hero_key);
     if (!metadata || !HERO_IMAGE_PATHS[hero.hero_key]) return;
 
     const card = document.createElement("button");
     card.type = "button";
-    card.className = `roster-item roster-tilt-${index % HERO_CHARACTERS.length}`;
+    card.className = "roster-item";
     card.setAttribute("aria-label", `${metadata.name}: ${metadata.archetype}`);
     card.setAttribute("aria-pressed", "false");
     card.dataset.heroKey = metadata.key;
@@ -442,6 +654,15 @@ function renderHeroRoster(dom, heroes) {
     const image = document.createElement("img");
     image.src = HERO_IMAGE_PATHS[metadata.key];
     image.alt = "";
+
+    const fallback = document.createElement("span");
+    fallback.className = "hero-image-fallback hidden";
+    fallback.setAttribute("aria-hidden", "true");
+    fallback.textContent = metadata.name.slice(0, 1);
+    image.onerror = () => {
+      image.classList.add("hidden");
+      fallback.classList.remove("hidden");
+    };
 
     const name = document.createElement("span");
     name.className = "hero-card-name";
@@ -451,7 +672,7 @@ function renderHeroRoster(dom, heroes) {
     archetype.className = "archetype-label";
     archetype.textContent = metadata.archetype;
 
-    card.append(image, name, archetype);
+    card.append(image, fallback, name, archetype);
     card.addEventListener("click", () => {
       dom.heroRosterGrid.querySelectorAll(".roster-item").forEach((item) => {
         item.setAttribute("aria-pressed", String(item === card));
@@ -495,7 +716,7 @@ async function loadHeroRoster(dom) {
 function initApp(dom) {
   let isSubmitting = false;
 
-  renderHqWall(dom);
+  initTheme(dom);
   initHqWallResize(dom);
   loadHeroRoster(dom).catch((error) => {
     showError(dom, error.message || "Não foi possível carregar os arquétipos.");
