@@ -1,0 +1,42 @@
+name: Verificação de imagem Docker
+
+on:
+  workflow_run:
+    workflows: ["CI Pipeline - Lint, Frontend Check & Test"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  docker-smoke-test:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o commit aprovado pelo CI
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Construir imagem Docker
+        run: docker build --tag ucm-smoke-test .
+
+      - name: Executar verificações de fumaça
+        shell: bash
+        run: |
+          set -euo pipefail
+          container_id="$(docker run -d -e PORT=8000 -p 8000:8000 ucm-smoke-test)"
+          trap 'docker rm -f "$container_id" >/dev/null' EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/api/v1/health >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+
+          curl --fail --silent http://127.0.0.1:8000/api/v1/health
+          curl --fail --silent http://127.0.0.1:8000/ >/dev/null
+          match_response="$(curl --fail --silent \
+            -H 'Content-Type: application/json' \
+            -d '{"work_style":"Inovador autônomo","main_skill":"Python e FastAPI","biggest_challenge":"Escalar arquitetura","career_goal":"Engenheiro Sênior","lgpd_consent":true}' \
+            http://127.0.0.1:8000/api/v1/match)"
+          python -c 'import json, sys; assert json.loads(sys.argv[1])["analysis_source"] == "regras"' "$match_response"

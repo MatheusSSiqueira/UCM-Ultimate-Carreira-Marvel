@@ -1,6 +1,10 @@
 # UCM - Ultimate Carreira Marvel
 
+[![CI](https://github.com/MatheusSSiqueira/UCM-Ultimate-Carreira-Marvel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MatheusSSiqueira/UCM-Ultimate-Carreira-Marvel/actions/workflows/ci.yml)
+
 Aplicação web que relaciona o perfil profissional informado por você a um arquétipo de herói da Marvel e apresenta sugestões para sua carreira. O projeto usa Python 3.12, FastAPI e, quando configurado, Google Gemini. A interface é estática, sem frameworks e sem CDN de scripts.
+
+[Abrir aplicação publicada](https://URL-DA-APLICACAO.onrender.com) (link provisório; será atualizado após a confirmação da publicação).
 
 ## Funcionalidades
 
@@ -34,6 +38,10 @@ uvicorn app.main:app --reload
 ```
 
 A aplicação fica disponível em `http://127.0.0.1:8000`. A documentação interativa da API fica em `http://127.0.0.1:8000/api/docs`; a verificação de saúde está em `/api/v1/health`.
+
+## Publicação
+
+Consulte o [guia de implantação](DEPLOY.md) para publicar o projeto na Render usando Docker.
 
 ## Variáveis de ambiente
 
@@ -116,5 +124,4 @@ O código é distribuído sob a licença MIT. Este é um projeto independente, s
 - Substituir o limite de consultas em memória por uma solução compartilhada entre instâncias.
 - Criar testes automatizados para os fluxos e a validação do formulário no navegador.
 - Ampliar a verificação de acessibilidade por teclado e leitores de tela.
-- Documentar configurações de implantação e gestão de segredos por ambiente.
 - Melhorar o tratamento de indisponibilidade do Gemini sem registrar dados enviados.

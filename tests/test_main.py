@@ -130,16 +130,32 @@ def test_home_page_title_contains_official_product_name():
     assert 'style="' not in response.text
 
 
-def test_health_check_and_security_headers():
+def test_health_check_and_security_headers(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
     response = client.get("/api/v1/health")
     assert response.status_code == 200
     assert response.json()["persistence"] == "stateless_lgpd_compliant"
+    assert response.json()["ai_enabled"] is False
     assert "script-src 'self'" in response.headers["Content-Security-Policy"]
     assert "img-src 'self' data:" in response.headers["Content-Security-Policy"]
     assert "'unsafe-inline'" not in response.headers["Content-Security-Policy"]
     assert "wikimedia" not in response.headers["Content-Security-Policy"]
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Permissions-Policy"] == (
+        "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    )
+
+
+def test_production_health_check_sets_hsts_and_reports_ai_state(monkeypatch):
+    monkeypatch.setenv("ENV", "production")
+    monkeypatch.setenv("GEMINI_API_KEY", "configured-key")
+
+    response = client.get("/api/v1/health")
+
+    assert response.status_code == 200
+    assert response.json()["ai_enabled"] is True
+    assert response.headers["Strict-Transport-Security"] == "max-age=31536000"
 
 
 def test_heroes_catalog_is_read_only_and_contains_archetype_summaries():

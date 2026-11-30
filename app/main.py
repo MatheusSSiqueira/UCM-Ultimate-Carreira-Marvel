@@ -2,6 +2,7 @@ import logging
 import json
 import os
 import re
+import threading
 import time
 import unicodedata
 from collections import OrderedDict
@@ -29,10 +30,27 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
+ENV = os.getenv("ENV", "")
+
+
+def get_gemini_api_key() -> str | None:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key or "cole_sua_chave" in api_key or "YOUR_" in api_key:
+        return None
+    return api_key
+
+
+if ENV == "production" and get_gemini_api_key() is None:
+    logger.warning(
+        "GEMINI_API_KEY ausente ou não configurada; as análises usarão o modo por regras."
+    )
+
 app = FastAPI(
     title="UCM - Ultimate Carreira Marvel API",
     version=__version__,
-    docs_url="/api/docs",
+    docs_url="/api/docs" if ENV != "production" else None,
+    redoc_url="/api/redoc" if ENV != "production" else None,
+    openapi_url="/api/openapi.json" if ENV != "production" else None,
 )
 
 HERO_CATALOG = {
@@ -78,6 +96,7 @@ RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 MAX_REQUESTS_PER_WINDOW = int(os.getenv("MAX_REQUESTS_PER_WINDOW", "10"))
 MAX_TRACKED_CLIENTS = 10_000
 _ip_request_log: OrderedDict[str, list[float]] = OrderedDict()
+_rate_limit_lock = threading.Lock()
 AnalysisSource = Literal["ia", "regras"]
 
 
@@ -87,6 +106,11 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = (
+        "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    )
+    if os.getenv("ENV") == "production":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "img-src 'self' data:; "
@@ -98,23 +122,24 @@ async def add_security_headers(request: Request, call_next):
 
 
 def enforce_rate_limit(client_ip: str) -> None:
-    now = time.time()
-    if client_ip in _ip_request_log:
-        _ip_request_log.move_to_end(client_ip)
-    elif len(_ip_request_log) >= MAX_TRACKED_CLIENTS:
-        _ip_request_log.popitem(last=False)
+    with _rate_limit_lock:
+        now = time.time()
+        if client_ip in _ip_request_log:
+            _ip_request_log.move_to_end(client_ip)
+        elif len(_ip_request_log) >= MAX_TRACKED_CLIENTS:
+            _ip_request_log.popitem(last=False)
 
-    recent_calls = [
-        t for t in _ip_request_log.get(client_ip, [])
-        if now - t < RATE_LIMIT_WINDOW_SECONDS
-    ]
-    if len(recent_calls) >= MAX_REQUESTS_PER_WINDOW:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Você atingiu o limite de consultas. Aguarde alguns instantes e tente novamente.",
-        )
-    recent_calls.append(now)
-    _ip_request_log[client_ip] = recent_calls
+        recent_calls = [
+            t for t in _ip_request_log.get(client_ip, [])
+            if now - t < RATE_LIMIT_WINDOW_SECONDS
+        ]
+        if len(recent_calls) >= MAX_REQUESTS_PER_WINDOW:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Você atingiu o limite de consultas. Aguarde alguns instantes e tente novamente.",
+            )
+        recent_calls.append(now)
+        _ip_request_log[client_ip] = recent_calls
 
 
 def strip_emojis_and_symbols(text: str) -> str:
@@ -192,8 +217,8 @@ def build_deterministic_match(payload: UserProfileRequest) -> AIHeroDecision:
 def generate_ai_decision(
     payload: UserProfileRequest,
 ) -> tuple[AIHeroDecision, AnalysisSource]:
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key or "cole_sua_chave" in api_key or "YOUR_" in api_key:
+    api_key = get_gemini_api_key()
+    if api_key is None:
         return build_deterministic_match(payload), "regras"
 
     try:
@@ -260,7 +285,11 @@ def generate_ai_decision(
 
 @app.get("/api/v1/health")
 async def health_check():
-    return {"status": "healthy", "persistence": "stateless_lgpd_compliant"}
+    return {
+        "status": "healthy",
+        "persistence": "stateless_lgpd_compliant",
+        "ai_enabled": get_gemini_api_key() is not None,
+    }
 
 
 @app.get("/api/v1/heroes", response_model=list[HeroCatalogEntry])
