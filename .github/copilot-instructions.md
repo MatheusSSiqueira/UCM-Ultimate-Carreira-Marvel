@@ -14,3 +14,6 @@ Regras fixas:
 - Não mencionar dados biográficos ou situação pessoal do autor em nenhum arquivo. O projeto é
   apresentado como projeto pessoal de portfólio.
 - Não inserir imagens, logotipos ou quadrinhos protegidos por direitos autorais no repositório.
+- Não reescreva arquivos inteiros quando o pedido for de ajuste: edite só os trechos necessários.
+- Nunca invente nomes de modelos, versões ou opções de plataforma: consulte a documentação oficial citada na tarefa e, se não puder confirmar, pergunte.
+- O nome e o link público do autor (portfólio) podem aparecer em LICENSE e README. Não inclua dados biográficos nem situação pessoal.

@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" color="#000000">
-  <circle cx="100" cy="100" r="87" fill="none" stroke="currentColor" stroke-width="8"/>
-  <circle cx="100" cy="100" r="65" fill="none" stroke="currentColor" stroke-width="6"/>
-  <circle cx="100" cy="100" r="43" fill="none" stroke="currentColor" stroke-width="6"/>
-  <path d="m51 116 24-27 24 27m-23 0 24-27 24 27m-23 0 24-27 24 27" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="8"/>
-  <path d="m88 75 12-15 12 15" fill="none" stroke="#ed1d24" stroke-linejoin="round" stroke-width="7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Emblema do Capitão América</title>
+  <circle cx="128" cy="128" r="112"/>
+  <circle cx="128" cy="128" r="82" stroke="#ed1d24"/>
+  <circle cx="128" cy="128" r="52"/>
+  <path d="m77 111 51-48 51 48m-77 35 26-25 26 25m-39 35 13-13 13 13"/>
 </svg>

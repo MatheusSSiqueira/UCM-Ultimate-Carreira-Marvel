@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" color="#000000">
-  <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="7"/>
-  <circle cx="100" cy="100" r="65" fill="none" stroke="currentColor" stroke-width="5"/>
-  <circle cx="100" cy="100" r="42" fill="none" stroke="#ed1d24" stroke-width="5"/>
-  <circle cx="100" cy="100" r="18" fill="none" stroke="currentColor" stroke-width="5"/>
-  <path d="M100 12v176M12 100h176M38 38l124 124M162 38 38 162M67 18l33 82 33-82M182 67l-82 33 82 33M133 182l-33-82-33 82M18 133l82-33-82-33" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Emblema do Homem-Aranha</title>
+  <circle cx="128" cy="128" r="110"/>
+  <circle cx="128" cy="128" r="78"/>
+  <circle cx="128" cy="128" r="46" stroke="#ed1d24"/>
+  <path d="M128 18v220M18 128h220M50 50l156 156M206 50 50 206M84 23l44 105 44-105m82 61-126 44 126 44m-82 82-44-126-44 126M23 172l105-44L23 84"/>
 </svg>

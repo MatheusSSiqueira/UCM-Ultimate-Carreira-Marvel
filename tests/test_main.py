@@ -370,8 +370,13 @@ def test_original_hero_symbols_are_served(hero_key):
 
     assert response.status_code == 200
     assert "image/svg+xml" in response.headers["content-type"]
-    assert 'viewBox="0 0 200 200"' in response.text
-    assert len(response.content) <= 80 * 1024
+    assert 'viewBox="0 0 256 256"' in response.text
+    assert re.search(r"<title id=\"title\">[^<]+</title>", response.text)
+    assert 'stroke-width="10"' in response.text
+    assert 'stroke-linecap="round"' in response.text
+    assert "currentColor" in response.text
+    assert "#ed1d24" in response.text
+    assert len(response.content) <= 2 * 1024
 
 
 def test_original_hero_symbols_are_distinct():

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" color="#000000">
-  <path d="m38 32 25 8-29 105-18-6zm55-13 25 4-30 123-22-5zm57 12 23 10-43 104-19-8z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
-  <path d="m54 45 12 12-12 12-12-12zm57-10 12 12-12 12-12-12z" fill="#ed1d24"/>
-  <path d="m27 158 135-122" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Emblema do Pantera Negra</title>
+  <path d="M37 24c53 42 66 111 96 207-41-44-49-139-96-207zM101 18c42 48 48 117 54 217-30-48-26-144-54-217zM164 24c31 53 24 126 22 207-21-56-6-143-22-207z" fill="currentColor"/>
+  <path d="M74 105q19 8 30 25" stroke="#ed1d24"/>
 </svg>
