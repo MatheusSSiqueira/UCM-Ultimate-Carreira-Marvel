@@ -13,7 +13,7 @@ Aplicação web que relaciona o perfil profissional informado por você a um arq
 - Recomendações estruturadas: compatibilidade, análise do perfil, orientação de carreira e próximo passo.
 - Indicação da origem da análise no resultado.
 - Interface responsiva com os temas HQ e Escuro, quadros de personagens em SVG original e fundos ilustrados sem imagens externas no tema Escuro.
-- Limite de consultas em memória para reduzir solicitações excessivas.
+- Limites de consultas em memória por IP e globais para reduzir solicitações excessivas.
 
 ## Como executar localmente
 
@@ -48,8 +48,12 @@ Consulte o [guia de implantação](DEPLOY.md) para publicar o projeto na Render 
 | Variável | Finalidade | Valor padrão |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Chave para solicitar análises ao Google Gemini. Deixe vazia para usar o modo por regras. | Vazia no arquivo de exemplo |
+| `GEMINI_MODEL` | Nome do modelo usado nas análises do Google Gemini. | `gemini-3.8-flash` |
+| `TRUST_PROXY` | Permite usar `X-Forwarded-For` para identificar o IP quando a aplicação está atrás de proxy confiável. | `false` |
+| `TRUSTED_PROXY_HOPS` | Saltos confiáveis contados a partir do fim de `X-Forwarded-For`, quando `TRUST_PROXY=true`. | `1` |
 | `RATE_LIMIT_WINDOW_SECONDS` | Duração da janela do limite de consultas, em segundos. | `60` |
 | `MAX_REQUESTS_PER_WINDOW` | Número máximo de consultas por IP durante a janela. | `10` |
+| `GLOBAL_MAX_REQUESTS_PER_WINDOW` | Número máximo global de consultas durante a janela, somando todos os IPs. | `60` |
 | `PORT` | Porta usada pelo comando de inicialização do contêiner. | `8000` |
 
 ## Testes e verificações
@@ -78,6 +82,7 @@ O roteiro de verificação manual da interface está em [`tests/frontend_smoke.m
 │   ├── schemas.py
 │   └── static/
 │       ├── app.js
+│       ├── favicon.svg
 │       ├── index.html
 │       ├── styles.css
 │       ├── theme-init.js
@@ -104,14 +109,14 @@ O roteiro de verificação manual da interface está em [`tests/frontend_smoke.m
 
 ## Limitações conhecidas
 
-- O limite de consultas é mantido em memória no processo. Ele é reiniciado quando o servidor reinicia e não é compartilhado entre várias instâncias.
+- Os limites de consultas por IP e global são mantidos em memória no processo. Eles são reiniciados quando o servidor reinicia e não são compartilhados entre várias instâncias.
 - Sem uma chave Gemini válida, ou quando uma solicitação ao serviço falha, a aplicação usa regras locais para gerar o resultado.
 - As fontes Bangers, Chakra Petch e Inter são carregadas pelo Google Fonts; precisam de conexão externa e têm fontes de contingência locais do sistema. A política CSP permite apenas a folha de estilos do Google Fonts e seus arquivos de fonte.
 - O projeto não inclui imagens de quadrinhos ou logotipos protegidos. Consulte [`app/static/img/hq/LEIAME.md`](app/static/img/hq/LEIAME.md) antes de adicionar imagens aos painéis.
 
 ## Segurança e privacidade
 
-O projeto é **projetado com princípios de privacidade (LGPD): sem persistência própria; os dados enviados ao Google Gemini seguem a política do provedor**. A aplicação não mantém banco de dados ou histórico e não registra o conteúdo digitado nos próprios logs.
+O projeto é **projetado com princípios de privacidade (LGPD): sem persistência própria; os dados enviados ao Google Gemini seguem a política do provedor**. A verificação `/api/v1/health` informa `persistence: stateless`. A aplicação não mantém banco de dados ou histórico e não registra o conteúdo digitado nos próprios logs.
 
 A API valida os campos e seus limites de tamanho; a entrada tem caracteres de controle removidos e espaços normalizados. A interface insere o conteúdo recebido como texto, sem interpretar dados externos como HTML. A política CSP permite scripts apenas da própria aplicação (`script-src 'self'`) e não permite scripts inline. O limite de consultas em memória é uma medida básica de controle, não um serviço de proteção distribuído.
 

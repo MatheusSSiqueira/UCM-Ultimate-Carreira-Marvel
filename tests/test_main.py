@@ -13,8 +13,10 @@ client = TestClient(main.app)
 @pytest.fixture(autouse=True)
 def clear_ip_request_log():
     main._ip_request_log.clear()
+    main._global_request_log.clear()
     yield
     main._ip_request_log.clear()
+    main._global_request_log.clear()
 
 
 def valid_profile_payload():
@@ -49,6 +51,67 @@ def test_rate_limit_returns_429_after_maximum_requests(monkeypatch):
     assert first_response.json()["analysis_source"] == "regras"
     assert second_response.status_code == 200
     assert third_response.status_code == 429
+
+
+def test_forwarded_for_is_ignored_when_proxy_trust_is_disabled(monkeypatch):
+    monkeypatch.setenv("TRUST_PROXY", "false")
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
+    monkeypatch.setattr(main, "MAX_REQUESTS_PER_WINDOW", 1)
+
+    first_response = client.post(
+        "/api/v1/match",
+        json=valid_profile_payload(),
+        headers={"X-Forwarded-For": "1.1.1.1"},
+    )
+    second_response = client.post(
+        "/api/v1/match",
+        json=valid_profile_payload(),
+        headers={"X-Forwarded-For": "2.2.2.2"},
+    )
+
+    assert first_response.status_code == 200
+    assert second_response.status_code == 429
+
+
+def test_trusted_proxy_uses_last_forwarded_ip_and_ignores_forged_prefix(monkeypatch):
+    monkeypatch.setenv("TRUST_PROXY", "true")
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
+    monkeypatch.setattr(main, "MAX_REQUESTS_PER_WINDOW", 1)
+
+    first_response = client.post(
+        "/api/v1/match",
+        json=valid_profile_payload(),
+        headers={"X-Forwarded-For": "1.1.1.1, 2.2.2.2"},
+    )
+    second_response = client.post(
+        "/api/v1/match",
+        json=valid_profile_payload(),
+        headers={"X-Forwarded-For": "9.9.9.9, 2.2.2.2"},
+    )
+
+    assert first_response.status_code == 200
+    assert second_response.status_code == 429
+
+
+def test_global_rate_limit_returns_429_across_different_ips(monkeypatch):
+    monkeypatch.setenv("TRUST_PROXY", "true")
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
+    monkeypatch.setattr(main, "MAX_REQUESTS_PER_WINDOW", 10)
+    monkeypatch.setattr(main, "GLOBAL_MAX_REQUESTS_PER_WINDOW", 1)
+
+    first_response = client.post(
+        "/api/v1/match",
+        json=valid_profile_payload(),
+        headers={"X-Forwarded-For": "1.1.1.1"},
+    )
+    second_response = client.post(
+        "/api/v1/match",
+        json=valid_profile_payload(),
+        headers={"X-Forwarded-For": "2.2.2.2"},
+    )
+
+    assert first_response.status_code == 200
+    assert second_response.status_code == 429
 
 
 def test_deterministic_match_returns_valid_hero_key():
@@ -86,6 +149,45 @@ def test_empty_gemini_api_key_uses_deterministic_fallback(monkeypatch):
     assert analysis_source == "regras"
 
 
+@pytest.mark.parametrize(
+    ("error_code", "error_status", "error_message"),
+    [
+        (404, "NOT_FOUND", "models/gemini-model-test is not found"),
+        (403, "PERMISSION_DENIED", "Permission denied for requested model"),
+    ],
+)
+def test_gemini_api_error_uses_fallback_and_logs_unavailable_model(
+    monkeypatch, caplog, error_code, error_status, error_message
+):
+    monkeypatch.setenv("GEMINI_API_KEY", "configured-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-model-test")
+    profile = UserProfileRequest.model_validate(valid_profile_payload())
+
+    with patch("app.main.genai.Client") as mock_client:
+        mock_client.return_value.models.generate_content.side_effect = (
+            main.errors.APIError(
+                error_code,
+                {
+                    "error": {
+                        "code": error_code,
+                        "status": error_status,
+                        "message": error_message,
+                    }
+                },
+            )
+        )
+
+        decision, analysis_source = main.generate_ai_decision(profile)
+
+    assert isinstance(decision.hero_key, HeroKey)
+    assert analysis_source == "regras"
+    assert (
+        mock_client.return_value.models.generate_content.call_args.kwargs["model"]
+        == "gemini-model-test"
+    )
+    assert "Modelo gemini-model-test indisponível para esta chave" in caplog.text
+
+
 def test_home_page_title_contains_official_product_name():
     response = client.get("/")
 
@@ -94,6 +196,7 @@ def test_home_page_title_contains_official_product_name():
     assert '<h1 class="hero-title">Qual herói da Marvel define a sua carreira?</h1>' in response.text
     assert '<meta name="description"' in response.text
     assert '<meta name="theme-color"' in response.text
+    assert '<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"' in response.text
     assert '<div id="hqWall" class="hq-wall" aria-hidden="true"></div>' in response.text
     assert response.text.split("<body>", maxsplit=1)[1].startswith(
         '<div id="hqWall" class="hq-wall" aria-hidden="true"></div>'
@@ -132,10 +235,12 @@ def test_home_page_title_contains_official_product_name():
 
 def test_health_check_and_security_headers(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-model-test")
     response = client.get("/api/v1/health")
     assert response.status_code == 200
-    assert response.json()["persistence"] == "stateless_lgpd_compliant"
+    assert response.json()["persistence"] == "stateless"
     assert response.json()["ai_enabled"] is False
+    assert response.json()["ai_model"] == "gemini-model-test"
     assert "script-src 'self'" in response.headers["Content-Security-Policy"]
     assert "img-src 'self' data:" in response.headers["Content-Security-Policy"]
     assert "'unsafe-inline'" not in response.headers["Content-Security-Policy"]
@@ -156,6 +261,23 @@ def test_production_health_check_sets_hsts_and_reports_ai_state(monkeypatch):
     assert response.status_code == 200
     assert response.json()["ai_enabled"] is True
     assert response.headers["Strict-Transport-Security"] == "max-age=31536000"
+
+
+def test_version_endpoint_returns_current_version():
+    response = client.get("/api/v1/version")
+
+    assert response.status_code == 200
+    assert response.json() == {"version": "2.0.0"}
+
+
+def test_favicon_route_redirects_to_svg():
+    redirect_response = client.get("/favicon.ico", follow_redirects=False)
+    favicon_response = client.get("/static/favicon.svg")
+
+    assert redirect_response.status_code == 307
+    assert redirect_response.headers["location"] == "/static/favicon.svg"
+    assert favicon_response.status_code == 200
+    assert "image/svg+xml" in favicon_response.headers["content-type"]
 
 
 def test_heroes_catalog_is_read_only_and_contains_archetype_summaries():

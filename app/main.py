@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from app import __version__
 from fastapi import FastAPI, HTTPException, Request, Response, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 from google import genai
@@ -94,10 +94,19 @@ HERO_CATALOG = {
 
 RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 MAX_REQUESTS_PER_WINDOW = int(os.getenv("MAX_REQUESTS_PER_WINDOW", "10"))
+GLOBAL_MAX_REQUESTS_PER_WINDOW = int(
+    os.getenv("GLOBAL_MAX_REQUESTS_PER_WINDOW", "60")
+)
 MAX_TRACKED_CLIENTS = 10_000
 _ip_request_log: OrderedDict[str, list[float]] = OrderedDict()
+_global_request_log: list[float] = []
 _rate_limit_lock = threading.Lock()
 AnalysisSource = Literal["ia", "regras"]
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+
+
+def get_gemini_model() -> str:
+    return os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
 
 
 @app.middleware("http")
@@ -124,6 +133,12 @@ async def add_security_headers(request: Request, call_next):
 def enforce_rate_limit(client_ip: str) -> None:
     with _rate_limit_lock:
         now = time.time()
+        recent_global_calls = [
+            timestamp
+            for timestamp in _global_request_log
+            if now - timestamp < RATE_LIMIT_WINDOW_SECONDS
+        ]
+        _global_request_log[:] = recent_global_calls
         if client_ip in _ip_request_log:
             _ip_request_log.move_to_end(client_ip)
         elif len(_ip_request_log) >= MAX_TRACKED_CLIENTS:
@@ -133,13 +148,33 @@ def enforce_rate_limit(client_ip: str) -> None:
             t for t in _ip_request_log.get(client_ip, [])
             if now - t < RATE_LIMIT_WINDOW_SECONDS
         ]
-        if len(recent_calls) >= MAX_REQUESTS_PER_WINDOW:
+        if (
+            len(recent_calls) >= MAX_REQUESTS_PER_WINDOW
+            or len(recent_global_calls) >= GLOBAL_MAX_REQUESTS_PER_WINDOW
+        ):
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Você atingiu o limite de consultas. Aguarde alguns instantes e tente novamente.",
             )
         recent_calls.append(now)
         _ip_request_log[client_ip] = recent_calls
+        _global_request_log.append(now)
+
+
+def get_client_ip(request: Request) -> str:
+    client_ip = request.client.host if request.client else "unknown"
+    if os.getenv("TRUST_PROXY", "false").strip().lower() != "true":
+        return client_ip
+
+    forwarded_for = request.headers.get("x-forwarded-for")
+    if not forwarded_for:
+        return client_ip
+
+    forwarded_ips = [ip.strip() for ip in forwarded_for.split(",") if ip.strip()]
+    trusted_proxy_hops = int(os.getenv("TRUSTED_PROXY_HOPS", "1"))
+    if trusted_proxy_hops < 1 or len(forwarded_ips) < trusted_proxy_hops:
+        return client_ip
+    return forwarded_ips[-trusted_proxy_hops]
 
 
 def strip_emojis_and_symbols(text: str) -> str:
@@ -255,7 +290,7 @@ def generate_ai_decision(
         )
 
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=get_gemini_model(),
             contents=user_prompt,
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
@@ -277,6 +312,34 @@ def generate_ai_decision(
         )
     except errors.APIError as error:
         logger.warning("Falha na API Gemini (%s).", type(error).__name__)
+        error_message = (error.message or "").casefold()
+        model_access_error = "model" in error_message and any(
+            phrase in error_message
+            for phrase in (
+                "not found",
+                "does not exist",
+                "not available",
+                "not supported",
+                "permission denied",
+                "access denied",
+                "do not have access",
+                "does not have access",
+            )
+        )
+        model_unavailable = (
+            error.code == 404
+            or error.status == "NOT_FOUND"
+            or (
+                error.code == 403
+                and error.status in {"PERMISSION_DENIED", "FORBIDDEN"}
+            )
+            or model_access_error
+        )
+        if model_unavailable:
+            logger.warning(
+                "Modelo %s indisponível para esta chave",
+                get_gemini_model(),
+            )
         return build_deterministic_match(payload), "regras"
     except (ValueError, ValidationError) as error:
         logger.warning("Resposta inválida da API Gemini (%s).", type(error).__name__)
@@ -287,9 +350,15 @@ def generate_ai_decision(
 async def health_check():
     return {
         "status": "healthy",
-        "persistence": "stateless_lgpd_compliant",
+        "persistence": "stateless",
         "ai_enabled": get_gemini_api_key() is not None,
+        "ai_model": get_gemini_model(),
     }
+
+
+@app.get("/api/v1/version")
+async def version_check():
+    return {"version": __version__}
 
 
 @app.get("/api/v1/heroes", response_model=list[HeroCatalogEntry])
@@ -306,8 +375,7 @@ def list_heroes():
 
 @app.post("/api/v1/match", response_model=HeroMatchResponse)
 def match_hero(payload: UserProfileRequest, request: Request):
-    client_ip = request.client.host if request.client else "unknown"
-    enforce_rate_limit(client_ip)
+    enforce_rate_limit(get_client_ip(request))
 
     decision, analysis_source = generate_ai_decision(payload)
     hero_meta = HERO_CATALOG[decision.hero_key]
@@ -330,6 +398,11 @@ def match_hero(payload: UserProfileRequest, request: Request):
 
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return RedirectResponse(url="/static/favicon.svg")
 
 
 @app.get("/")

@@ -13,9 +13,10 @@ Este guia publica o UCM - Ultimate Carreira Marvel na Render com Docker. O Bluep
 1. No painel da Render, escolha **New** e depois **Blueprint**.
 2. Conecte o repositório do UCM - Ultimate Carreira Marvel e selecione a branch `main`.
 3. A Render localizará o `render.yaml` e mostrará o serviço web Docker no plano gratuito. Revise e aplique o Blueprint.
-4. No painel do serviço, abra **Environment** e informe a chave em `GEMINI_API_KEY`. A variável está marcada como `sync: false`, portanto o valor é cadastrado no painel e não no repositório. Se preferir análise por regras, mantenha-a sem valor.
-5. Aguarde o primeiro deploy e a aprovação do health check em `/api/v1/health`.
-6. Abra o serviço no painel para obter a URL pública, normalmente `https://<nome-do-servico>.onrender.com`. Atualize o link provisório no README quando a publicação estiver confirmada.
+4. No painel do serviço, abra **Environment** e informe a chave em `GEMINI_API_KEY`. A variável está marcada como `sync: false`, portanto o valor é cadastrado no painel e não no repositório. Se preferir análise por regras, mantenha-a sem valor. O modelo configurado por `GEMINI_MODEL` é `gemini-3.8-flash`.
+5. O Blueprint ativa `TRUST_PROXY` e configura `TRUSTED_PROXY_HOPS=3` para a cadeia de proxies da Render. Não habilite a confiança em `X-Forwarded-For` ao executar a aplicação diretamente na Internet.
+6. Aguarde o primeiro deploy e a aprovação do health check em `/api/v1/health`.
+7. Abra o serviço no painel para obter a URL pública, normalmente `https://<nome-do-servico>.onrender.com`. Atualize o link provisório no README quando a publicação estiver confirmada.
 
 ## Checklist pós-deploy
 
@@ -35,7 +36,7 @@ Este guia publica o UCM - Ultimate Carreira Marvel na Render com Docker. O Bluep
 ## Operação e limitações
 
 - **Plano gratuito:** serviços web gratuitos podem hibernar após um período sem tráfego. A primeira requisição depois da hibernação pode demorar enquanto a instância inicia.
-- **Rate limit:** o limite é mantido em memória e configurado por instância. Reiniciar ou escalar o serviço pode reiniciar ou não compartilhar os contadores; não é uma proteção distribuída.
+- **Rate limit:** os limites por IP e global são mantidos em memória e configurados por instância. Reiniciar ou escalar o serviço pode reiniciar ou não compartilhar os contadores; não é uma proteção distribuída.
 - **Rotação da chave:** gere uma chave substituta no Google AI Studio, atualize `GEMINI_API_KEY` no painel da Render e aplique a alteração para reiniciar/reimplantar o serviço. Depois, revogue a chave antiga no provedor. Nunca grave chaves em arquivos do repositório.
 - **Rollback:** na página do serviço, selecione um deploy correspondente ao commit anterior conhecido como estável e faça o redeploy desse commit.
 - **Branches:** trabalhe em `Developer`, abra um pull request para `main` e faça merge somente depois que o CI estiver verde. Após o CI passar em `main`, o fluxo de verificação Docker executa o smoke test; o Blueprint configura deploy automático quando as verificações passam.
