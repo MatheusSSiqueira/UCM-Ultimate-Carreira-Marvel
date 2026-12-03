@@ -338,7 +338,7 @@ function renderHeroMatch(dom, data) {
 
 function buildLinkedinSummary(data) {
   return [
-    `Fiz o diagnóstico vocacional do UCM - Ultimate Carreira Marvel e meu arquétipo profissional foi ${data.hero_name} (${data.compatibility_score}% de afinidade).`,
+    `Fiz o diagnóstico vocacional do UCM - Ultimate Carreira Marvel e o herói que representa meu perfil profissional é ${data.hero_name} (${data.compatibility_score}% de afinidade).`,
     "",
     `Perfil: ${data.trait_analysis}`,
     "",
@@ -448,11 +448,11 @@ async function ensureHeroRosterLoaded(dom) {
   try {
     const response = await fetch("/api/v1/heroes");
     if (!response.ok) {
-      throw new Error("Não foi possível carregar o catálogo de arquétipos.");
+      throw new Error("Não foi possível carregar o catálogo de heróis.");
     }
     const heroes = await response.json();
     if (!Array.isArray(heroes) || heroes.length === 0) {
-      throw new Error("Catálogo de arquétipos indisponível no momento.");
+      throw new Error("Catálogo de heróis indisponível no momento.");
     }
     renderHeroRoster(dom, heroes);
     archetypesLoaded = true;
