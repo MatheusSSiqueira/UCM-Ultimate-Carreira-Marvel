@@ -14,13 +14,20 @@ class HeroKey(str, Enum):
 
 
 class UserProfileRequest(BaseModel):
+    career_stage: str = Field(
+        default="Em desenvolvimento profissional",
+        min_length=3,
+        max_length=80,
+    )
     work_style: str = Field(..., min_length=3, max_length=120)
     main_skill: str = Field(..., min_length=3, max_length=120)
     biggest_challenge: str = Field(..., min_length=3, max_length=200)
     career_goal: str = Field(..., min_length=3, max_length=200)
     lgpd_consent: bool = Field(...)
 
-    @field_validator("work_style", "main_skill", "biggest_challenge", "career_goal")
+    @field_validator(
+        "career_stage", "work_style", "main_skill", "biggest_challenge", "career_goal"
+    )
     @classmethod
     def sanitize_control_characters(cls, value: str) -> str:
         cleaned = re.sub(r"[\x00-\x1f\x7f-\x9f]", " ", value).strip()
@@ -49,6 +56,7 @@ class HeroMatchResponse(BaseModel):
     hero_key: HeroKey
     hero_name: str
     alter_ego: str
+    image_url: str
     compatibility_score: int
     trait_analysis: str
     career_advice: str
@@ -60,4 +68,6 @@ class HeroMatchResponse(BaseModel):
 class HeroCatalogEntry(BaseModel):
     hero_key: HeroKey
     hero_name: str
+    alter_ego: str
+    image_url: str
     archetype_summary: str

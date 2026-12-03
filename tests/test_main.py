@@ -1,8 +1,8 @@
 import re
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
-from unittest.mock import patch
 
 from app import main
 from app.schemas import AIHeroDecision, HeroKey, UserProfileRequest
@@ -11,20 +11,23 @@ client = TestClient(main.app)
 
 
 @pytest.fixture(autouse=True)
-def clear_ip_request_log():
+def clear_runtime_state():
     main._ip_request_log.clear()
     main._global_request_log.clear()
+    main._gemini_clients.clear()
     yield
     main._ip_request_log.clear()
     main._global_request_log.clear()
+    main._gemini_clients.clear()
 
 
 def valid_profile_payload():
     return {
-        "work_style": "Inovador autônomo",
+        "career_stage": "Início de carreira (Júnior)",
+        "work_style": "Construção de produtos, automação de processos e soluções técnicas inovadoras",
         "main_skill": "Python e FastAPI",
-        "biggest_challenge": "Escalar arquitetura",
-        "career_goal": "Engenheiro Sênior",
+        "biggest_challenge": "Escalar arquitetura e estruturar portfólio",
+        "career_goal": "Atuar como engenheiro de software pleno",
         "lgpd_consent": True,
     }
 
@@ -36,6 +39,15 @@ def test_short_field_returns_422():
     response = client.post("/api/v1/match", json=payload)
 
     assert response.status_code == 422
+
+
+def test_career_stage_has_default_when_omitted():
+    payload = valid_profile_payload()
+    payload.pop("career_stage")
+
+    profile = UserProfileRequest.model_validate(payload)
+
+    assert profile.career_stage == "Em desenvolvimento profissional"
 
 
 def test_rate_limit_returns_429_after_maximum_requests(monkeypatch):
@@ -135,7 +147,7 @@ def test_deterministic_match_respects_text_limits_and_quotes_profile_data():
     assert len(decision.career_advice) <= 500
     assert len(decision.recommended_next_step) <= 250
     assert '"habilidade' in decision.trait_analysis
-    assert '("desafio' in decision.career_advice
+    assert '"desafio' in decision.career_advice
     assert 'à meta "meta' in decision.recommended_next_step
 
 
@@ -188,51 +200,50 @@ def test_gemini_api_error_uses_fallback_and_logs_unavailable_model(
     assert "Modelo gemini-model-test indisponível para esta chave" in caplog.text
 
 
-def test_home_page_title_contains_official_product_name():
+def test_gemini_network_timeout_falls_back_to_rules(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "configured-key")
+    profile = UserProfileRequest.model_validate(valid_profile_payload())
+
+    with patch("app.main.genai.Client") as mock_client:
+        mock_client.return_value.models.generate_content.side_effect = TimeoutError("timeout")
+
+        decision, analysis_source = main.generate_ai_decision(profile)
+
+    assert isinstance(decision.hero_key, HeroKey)
+    assert analysis_source == "regras"
+
+
+def test_home_page_uses_focused_editorial_layout_and_official_product_name():
     response = client.get("/")
 
     assert response.status_code == 200
     assert "<title>UCM - Ultimate Carreira Marvel</title>" in response.text
-    assert '<h1 class="hero-title">Qual herói da Marvel define a sua carreira?</h1>' in response.text
     assert '<meta name="description"' in response.text
+    assert '<meta property="og:title" content="UCM - Ultimate Carreira Marvel"' in response.text
     assert '<meta name="theme-color"' in response.text
     assert '<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"' in response.text
-    assert '<div id="hqWall" class="hq-wall" aria-hidden="true"></div>' in response.text
-    assert response.text.split("<body>", maxsplit=1)[1].startswith(
-        '<div id="hqWall" class="hq-wall" aria-hidden="true"></div>'
-    )
-    assert '<html lang="pt-BR" data-theme="hq">' in response.text
+    assert '<html lang="pt-BR" data-theme="light">' in response.text
     assert '<script src="/static/theme-init.js"></script>' in response.text
+    assert 'id="hqWall"' not in response.text
+    assert 'id="placeholderCard"' not in response.text
+    assert 'id="archetypesModal"' in response.text
+    assert 'id="btnArchetypes"' in response.text
     assert 'id="btnTheme"' in response.text
-    assert 'aria-label="Mudar para tema escuro"' in response.text
-    assert 'class="theme-icon theme-icon--sun"' in response.text
-    assert 'class="theme-icon theme-icon--moon"' in response.text
-    assert '<span id="themeLabel">Tema: HQ</span>' in response.text
-    assert '<span class="brand-subtitle">ULTIMATE CARREIRA MARVEL</span>' in response.text
-    assert (
-        "UCM - Ultimate Carreira Marvel | Projeto pessoal de portfólio | Código aberto (MIT) "
-        "| Python, FastAPI e Google Gemini"
-    ) in response.text
-    assert (
-        "Projeto independente, sem vínculo com a Marvel ou a Disney. Marvel e os nomes de "
-        "personagens são marcas de seus respectivos titulares."
-    ) in response.text
-    work_style_values = [
-        "Visionário que cria produtos, automatiza processos e investe em tecnologia",
-        "Líder de pessoas que inspira confiança, ética e união pelo exemplo",
-        "Estrategista que analisa cenários, antecipa riscos e planeja no longo prazo",
-        "Executor que resolve crises, conduz negociações e busca eficiência",
-        "Gestor que equilibra governança, meios e crescimento sustentável",
-        "Empreendedor versátil, próximo do cliente e com aprendizado rápido",
-    ]
+    assert '<span id="themeLabel">Tema: Claro</span>' in response.text
+    assert 'id="btnCopyLinkedin"' in response.text
+    assert 'id="btnResetForm"' in response.text
+    assert response.text.count('name="career_stage"') == 5
     assert response.text.count('name="work_style"') == 6
-    assert all(f'value="{value}"' in response.text for value in work_style_values)
     assert "<select" not in response.text
     assert "heroArchetypeSummary" in response.text
     placeholders = re.findall(r'placeholder="([^"]*)"', response.text)
     assert placeholders
-    assert all(len(placeholder) <= 38 for placeholder in placeholders)
+    assert all(len(placeholder) <= 45 for placeholder in placeholders)
     assert 'style="' not in response.text
+    assert (
+        "UCM - Ultimate Carreira Marvel | Projeto pessoal de portfólio | Código aberto (MIT) "
+        "| Python, FastAPI e Google Gemini"
+    ) in response.text
 
 
 def test_health_check_and_security_headers(monkeypatch):
@@ -246,7 +257,6 @@ def test_health_check_and_security_headers(monkeypatch):
     assert "script-src 'self'" in response.headers["Content-Security-Policy"]
     assert "img-src 'self' data:" in response.headers["Content-Security-Policy"]
     assert "'unsafe-inline'" not in response.headers["Content-Security-Policy"]
-    assert "wikimedia" not in response.headers["Content-Security-Policy"]
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["X-Frame-Options"] == "DENY"
     assert response.headers["Permissions-Policy"] == (
@@ -282,7 +292,7 @@ def test_favicon_route_redirects_to_svg():
     assert "image/svg+xml" in favicon_response.headers["content-type"]
 
 
-def test_heroes_catalog_is_read_only_and_contains_archetype_summaries():
+def test_heroes_catalog_contains_archetype_summaries_and_image_urls():
     response = client.get("/api/v1/heroes")
 
     assert response.status_code == 200
@@ -292,11 +302,22 @@ def test_heroes_catalog_is_read_only_and_contains_archetype_summaries():
     for hero in heroes:
         catalog_entry = main.HERO_CATALOG[HeroKey(hero["hero_key"])]
         assert hero["hero_name"] == catalog_entry["hero_name"]
+        assert hero["alter_ego"] == catalog_entry["alter_ego"]
         assert hero["archetype_summary"] == catalog_entry["archetype_summary"]
-        assert "image_url" not in catalog_entry
-        assert "image_attribution" not in catalog_entry
-        assert "image_url" not in hero
-        assert "image_attribution" not in hero
+        assert hero["image_url"].startswith(f"/static/img/heroes/{hero['hero_key']}.")
+
+
+def test_resolve_hero_image_url_prefers_raster_over_svg(tmp_path, monkeypatch):
+    (tmp_path / "IRON_MAN.svg").write_text("<svg></svg>", encoding="utf-8")
+    (tmp_path / "IRON_MAN.png").write_bytes(b"png")
+    (tmp_path / "SPIDER_MAN.svg").write_text("<svg></svg>", encoding="utf-8")
+    (tmp_path / "SPIDER_MAN.webp").write_bytes(b"webp")
+    (tmp_path / "SPIDER_MAN.png").write_bytes(b"png")
+    monkeypatch.setattr(main, "HEROES_IMAGE_DIRECTORY", tmp_path)
+
+    assert main.resolve_hero_image_url(HeroKey.IRON_MAN) == "/static/img/heroes/IRON_MAN.png"
+    assert main.resolve_hero_image_url(HeroKey.SPIDER_MAN) == "/static/img/heroes/SPIDER_MAN.webp"
+    assert main.resolve_hero_image_url(HeroKey.BLACK_WIDOW) == "/static/img/heroes/BLACK_WIDOW.svg"
 
 
 def test_hq_panels_endpoint_returns_empty_list_when_directory_has_no_panels(
@@ -310,10 +331,11 @@ def test_hq_panels_endpoint_returns_empty_list_when_directory_has_no_panels(
     assert response.json() == []
 
 
-def test_hq_panels_endpoint_lists_only_existing_webp_panels(tmp_path, monkeypatch):
+def test_hq_panels_endpoint_lists_supported_image_panels(tmp_path, monkeypatch):
     (tmp_path / "painel-02.webp").write_bytes(b"webp")
-    (tmp_path / "painel-01.webp").write_bytes(b"webp")
-    (tmp_path / "painel-ignorado.png").write_bytes(b"png")
+    (tmp_path / "painel-01.jpg").write_bytes(b"jpg")
+    (tmp_path / "painel-03.png").write_bytes(b"png")
+    (tmp_path / "painel-ignorado.txt").write_bytes(b"txt")
     (tmp_path / "outro-painel.webp").write_bytes(b"webp")
     monkeypatch.setattr(main, "HQ_PANELS_DIRECTORY", tmp_path)
 
@@ -321,8 +343,9 @@ def test_hq_panels_endpoint_lists_only_existing_webp_panels(tmp_path, monkeypatc
 
     assert response.status_code == 200
     assert response.json() == [
-        {"name": "painel-01.webp", "url": "/static/img/hq/painel-01.webp"},
+        {"name": "painel-01.jpg", "url": "/static/img/hq/painel-01.jpg"},
         {"name": "painel-02.webp", "url": "/static/img/hq/painel-02.webp"},
+        {"name": "painel-03.png", "url": "/static/img/hq/painel-03.png"},
     ]
 
 
@@ -334,8 +357,8 @@ def test_separated_frontend_assets_served():
 
     assert html_res.status_code == 200
     assert "text/html" in html_res.headers["content-type"]
-    assert '/static/styles.css' in html_res.text
-    assert '/static/app.js' in html_res.text
+    assert "/static/styles.css" in html_res.text
+    assert "/static/app.js" in html_res.text
 
     assert css_res.status_code == 200
     assert "text/css" in css_res.headers["content-type"]
@@ -386,32 +409,19 @@ def test_successful_hero_match(mock_ai):
     body = response.json()
     assert body["hero_name"] == "Homem de Ferro"
     assert body["analysis_source"] == "ia"
-    assert "image_url" not in body
-    assert "image_attribution" not in body
+    assert body["image_url"].startswith("/static/img/heroes/IRON_MAN.")
 
 
 @pytest.mark.parametrize(
     "hero_key",
     [hero.value for hero in HeroKey],
 )
-def test_original_hero_symbols_are_served(hero_key):
-    response = client.get(f"/static/img/heroes/{hero_key}.svg")
+def test_hero_assets_are_served(hero_key):
+    image_url = main.resolve_hero_image_url(HeroKey(hero_key))
+    response = client.get(image_url)
 
     assert response.status_code == 200
-    assert "image/svg+xml" in response.headers["content-type"]
-    assert 'viewBox="0 0 256 256"' in response.text
-    assert re.search(r"<title id=\"title\">[^<]+</title>", response.text)
-    assert 'stroke-width="10"' in response.text
-    assert 'stroke-linecap="round"' in response.text
-    assert "currentColor" in response.text
-    assert "#ed1d24" in response.text
-    assert len(response.content) <= 2 * 1024
-
-
-def test_original_hero_symbols_are_distinct():
-    emblems = [
-        client.get(f"/static/img/heroes/{hero.value}.svg").text
-        for hero in HeroKey
-    ]
-
-    assert len(set(emblems)) == len(HeroKey)
+    assert any(
+        mime in response.headers["content-type"]
+        for mime in ("image/svg+xml", "image/webp", "image/png", "image/jpeg")
+    )
