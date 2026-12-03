@@ -204,8 +204,10 @@ def test_home_page_title_contains_official_product_name():
     assert '<html lang="pt-BR" data-theme="hq">' in response.text
     assert '<script src="/static/theme-init.js"></script>' in response.text
     assert 'id="btnTheme"' in response.text
-    assert 'aria-label="Alternar entre tema HQ e tema escuro"' in response.text
-    assert ">Tema: HQ</button>" in response.text
+    assert 'aria-label="Mudar para tema escuro"' in response.text
+    assert 'class="theme-icon theme-icon--sun"' in response.text
+    assert 'class="theme-icon theme-icon--moon"' in response.text
+    assert '<span id="themeLabel">Tema: HQ</span>' in response.text
     assert '<span class="brand-subtitle">ULTIMATE CARREIRA MARVEL</span>' in response.text
     assert (
         "UCM - Ultimate Carreira Marvel | Projeto pessoal de portfólio | Código aberto (MIT) "
@@ -295,6 +297,33 @@ def test_heroes_catalog_is_read_only_and_contains_archetype_summaries():
         assert "image_attribution" not in catalog_entry
         assert "image_url" not in hero
         assert "image_attribution" not in hero
+
+
+def test_hq_panels_endpoint_returns_empty_list_when_directory_has_no_panels(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(main, "HQ_PANELS_DIRECTORY", tmp_path)
+
+    response = client.get("/api/v1/hq-panels")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_hq_panels_endpoint_lists_only_existing_webp_panels(tmp_path, monkeypatch):
+    (tmp_path / "painel-02.webp").write_bytes(b"webp")
+    (tmp_path / "painel-01.webp").write_bytes(b"webp")
+    (tmp_path / "painel-ignorado.png").write_bytes(b"png")
+    (tmp_path / "outro-painel.webp").write_bytes(b"webp")
+    monkeypatch.setattr(main, "HQ_PANELS_DIRECTORY", tmp_path)
+
+    response = client.get("/api/v1/hq-panels")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"name": "painel-01.webp", "url": "/static/img/hq/painel-01.webp"},
+        {"name": "painel-02.webp", "url": "/static/img/hq/painel-02.webp"},
+    ]
 
 
 def test_separated_frontend_assets_served():

@@ -6,7 +6,9 @@ import threading
 import time
 import unicodedata
 from collections import OrderedDict
+from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 
 from pydantic import ValidationError
 
@@ -103,6 +105,8 @@ _global_request_log: list[float] = []
 _rate_limit_lock = threading.Lock()
 AnalysisSource = Literal["ia", "regras"]
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+HQ_PANELS_DIRECTORY = Path("app/static/img/hq")
+HQ_PANEL_URL_SAFE = "!()*'~-._"
 
 
 def get_gemini_model() -> str:
@@ -370,6 +374,18 @@ def list_heroes():
             archetype_summary=metadata["archetype_summary"],
         )
         for hero_key, metadata in HERO_CATALOG.items()
+    ]
+
+
+@app.get("/api/v1/hq-panels")
+def list_hq_panels() -> list[dict[str, str]]:
+    return [
+        {
+            "name": panel.name,
+            "url": f"/static/img/hq/{quote(panel.name, safe=HQ_PANEL_URL_SAFE)}",
+        }
+        for panel in sorted(HQ_PANELS_DIRECTORY.glob("painel-*.webp"))
+        if panel.is_file()
     ]
 
 

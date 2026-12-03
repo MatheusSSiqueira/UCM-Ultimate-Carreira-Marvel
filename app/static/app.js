@@ -23,6 +23,7 @@ const REQUIRED_ELEMENTS = {
   nextStep: "nextStep",
   privacyNotice: "privacyNotice",
   btnTheme: "btnTheme",
+  themeLabel: "themeLabel",
   heroImageFallback: "heroImageFallback",
 };
 
@@ -71,6 +72,8 @@ const BACKGROUND_SEED = 0x4d415256;
 const BACKGROUND_PANEL_COUNT = 70;
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const DARK_SCENE_SEED = 0x55434d31;
+let hqPanelsCache = null;
+let hqPanelsRequest = null;
 const ACTION_SILHOUETTE = `
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140">
     <path d="M75 48 28 72l24 7-16 32 48-38z" fill="#000"/>
@@ -165,9 +168,7 @@ function makePanelTypes(random) {
 function buildPanel(panelType, index, random) {
   const panel = document.createElement("div");
   panel.className = `hq-panel hq-panel--${panelType}`;
-  const [columnSpan, rowSpan] = PANEL_SPANS[Math.floor(random() * PANEL_SPANS.length)];
-  panel.style.gridColumn = `span ${columnSpan}`;
-  panel.style.gridRow = `span ${rowSpan}`;
+  setPanelGridSpan(panel, random);
 
   if (panelType === "action") {
     const image = document.createElement("img");
@@ -188,13 +189,47 @@ function buildPanel(panelType, index, random) {
   return panel;
 }
 
-function renderHqWall(dom) {
+function setPanelGridSpan(panel, random) {
+  const [columnSpan, rowSpan] = PANEL_SPANS[Math.floor(random() * PANEL_SPANS.length)];
+  panel.style.gridColumn = `span ${columnSpan}`;
+  panel.style.gridRow = `span ${rowSpan}`;
+}
+
+function buildHqImagePanel(random, imageUrl) {
+  const panel = document.createElement("div");
+  panel.className = "hq-panel hq-panel--action";
+  setPanelGridSpan(panel, random);
+  const image = document.createElement("img");
+  image.className = "hq-action-figure hq-panel-image";
+  image.alt = "";
+  image.src = imageUrl;
+  panel.appendChild(image);
+  return panel;
+}
+
+function renderHqWall(dom, hqPanels = []) {
   const random = createSeededRandom(BACKGROUND_SEED);
   const grid = document.createElement("div");
   grid.className = "hq-panel-grid";
   const panelTypes = makePanelTypes(random).slice(0, BACKGROUND_PANEL_COUNT);
+  const actionIndexes = panelTypes
+    .map((type, index) => (type === "action" ? index : -1))
+    .filter((index) => index >= 0);
+  const imagePanels = seededShuffle(hqPanels, random)
+    .slice(0, actionIndexes.length);
+  const imageIndexes = new Map(
+    seededShuffle(actionIndexes, random).map((index, imageIndex) => [
+      index,
+      imagePanels[imageIndex],
+    ]),
+  );
   panelTypes.forEach((type, index) => {
-    grid.appendChild(buildPanel(type, index, random));
+    const imagePanel = imageIndexes.get(index);
+    grid.appendChild(
+      imagePanel
+        ? buildHqImagePanel(random, imagePanel.url)
+        : buildPanel(type, index, random),
+    );
   });
   dom.hqWall.replaceChildren(grid);
 }
@@ -382,11 +417,45 @@ function createDarkScene() {
   return scene;
 }
 
-function renderActiveBackground(dom) {
+function renderActiveBackground(dom, hqPanels = []) {
   if (document.documentElement.dataset.theme === "dark") {
     dom.hqWall.replaceChildren(createDarkScene());
   } else {
-    renderHqWall(dom);
+    renderHqWall(dom, hqPanels);
+  }
+}
+
+async function loadHqPanels(dom) {
+  if (hqPanelsCache !== null) return;
+  if (!hqPanelsRequest) {
+    hqPanelsRequest = (async () => {
+      const response = await fetch("/api/v1/hq-panels");
+      if (!response.ok) {
+        throw new Error("Não foi possível consultar os quadros HQ opcionais.");
+      }
+      const panels = await response.json();
+      if (!Array.isArray(panels)) {
+        throw new Error("A lista de quadros HQ está em formato inválido.");
+      }
+      return panels.filter((panel) =>
+        panel
+        && typeof panel.name === "string"
+        && panel.name.startsWith("painel-")
+        && panel.name.endsWith(".webp")
+        && panel.url === `/static/img/hq/${encodeURIComponent(panel.name)}`);
+    })();
+  }
+
+  try {
+    hqPanelsCache = await hqPanelsRequest;
+    if (hqPanelsCache.length && document.documentElement.dataset.theme === "hq") {
+      renderHqWall(dom, hqPanelsCache);
+    }
+  } catch (error) {
+    console.warn("Os quadros HQ opcionais não puderam ser carregados.", error);
+    hqPanelsCache = [];
+  } finally {
+    hqPanelsRequest = null;
   }
 }
 
@@ -396,7 +465,9 @@ function initHqWallResize(dom) {
     if (document.documentElement.dataset.theme !== "hq") return;
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
-      if (document.documentElement.dataset.theme === "hq") renderHqWall(dom);
+      if (document.documentElement.dataset.theme === "hq") {
+        renderHqWall(dom, hqPanelsCache ?? []);
+      }
     }, 250);
   });
 }
@@ -610,7 +681,11 @@ function renderHeroMatch(dom, data) {
 
 function updateThemeButton(dom) {
   const isDark = document.documentElement.dataset.theme === "dark";
-  dom.btnTheme.textContent = isDark ? "Tema: Escuro" : "Tema: HQ";
+  dom.themeLabel.textContent = isDark ? "Tema: Escuro" : "Tema: HQ";
+  dom.btnTheme.setAttribute(
+    "aria-label",
+    isDark ? "Mudar para tema HQ" : "Mudar para tema escuro",
+  );
   dom.btnTheme.setAttribute("aria-pressed", String(isDark));
   document.querySelector('meta[name="theme-color"]').content = isDark ? "#0b0d12" : "#ffffff";
 }
@@ -618,7 +693,8 @@ function updateThemeButton(dom) {
 function setTheme(dom, theme, persist = true) {
   document.documentElement.dataset.theme = theme;
   updateThemeButton(dom);
-  renderActiveBackground(dom);
+  renderActiveBackground(dom, hqPanelsCache ?? []);
+  if (theme === "hq") void loadHqPanels(dom);
 
   if (persist) {
     try {
@@ -631,7 +707,8 @@ function setTheme(dom, theme, persist = true) {
 
 function initTheme(dom) {
   updateThemeButton(dom);
-  renderActiveBackground(dom);
+  renderActiveBackground(dom, hqPanelsCache ?? []);
+  if (document.documentElement.dataset.theme === "hq") void loadHqPanels(dom);
   dom.btnTheme.addEventListener("click", () => {
     const nextTheme = document.documentElement.dataset.theme === "dark" ? "hq" : "dark";
     setTheme(dom, nextTheme);
