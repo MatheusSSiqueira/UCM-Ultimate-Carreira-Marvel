@@ -633,6 +633,7 @@ summary:focus-visible {
 .result-emblem-frame img.is-photo {
   padding: 0;
   object-fit: cover;
+  object-position: center 20%;
 }
 
 .hero-image-fallback {
@@ -820,6 +821,7 @@ summary:focus-visible {
 
 .roster-item img.is-photo {
   object-fit: cover;
+  object-position: center 20%;
 }
 
 .hero-card-name {
