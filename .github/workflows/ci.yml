@@ -2,11 +2,61 @@ name: CI Pipeline - Lint, Frontend Check & Test
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "Developer" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "Developer" ]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  dependency-audit:
+    if: ${{ github.event_name != 'schedule' }}
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12 para auditoria
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar dependências da auditoria
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Auditar dependências Python
+        run: pip-audit -r requirements-dev.txt
+
+  weekly-dependency-audit:
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o repositório para auditoria semanal
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12 para auditoria semanal
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar dependências da auditoria semanal
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Auditar dependências Python semanalmente
+        run: pip-audit -r requirements-dev.txt
+
   quality-gate:
     runs-on: ubuntu-latest
     steps:
@@ -22,16 +72,34 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
 
       - name: Verify Frontend Separation (HTML, CSS, JS)
         run: |
           test -s app/static/index.html
           test -s app/static/styles.css
           test -s app/static/app.js
+          grep -Fq "UCM - Ultimate Carreira Marvel" app/static/index.html
+
+      - name: Verificar sintaxe JavaScript
+        run: |
+          node --check app/static/app.js
+          node --check app/static/theme-init.js
 
       - name: Run Ruff Linter
         run: ruff check app/ tests/
 
+      - name: Verificar contraste de cores
+        run: python scripts/check_contrast.py
+
       - name: Run Automated Tests (Pytest)
         run: pytest -v
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker image build
+        run: docker build .

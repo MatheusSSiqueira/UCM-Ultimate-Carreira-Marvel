@@ -1,125 +1,269 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UCM Ultimate Carreira Marvel | Inteligência Profissional</title>
+  <title>UCM - Ultimate Carreira Marvel</title>
+  <meta name="description" content="Teste vocacional de empregabilidade e competências técnicas conectado aos heróis da Marvel, com direcionamento prático de carreira." />
+  <meta name="theme-color" content="#f6f7f9" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:title" content="UCM - Ultimate Carreira Marvel" />
+  <meta property="og:description" content="Descubra o herói da Marvel que representa seu perfil profissional e receba um conselho prático de carreira para o LinkedIn." />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <script src="/static/theme-init.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
   <script src="/static/app.js" defer></script>
 </head>
 <body>
-
   <header class="topbar">
     <div class="container topbar-content">
       <div class="brand">
-        <span class="brand-badge">UCM</span>
-        <h1 class="brand-title">Ultimate Carreira Marvel <small>v1.0</small></h1>
+        <div class="ucm-logo" role="img" aria-label="Marca UCM - Ultimate Carreira Marvel">
+          <span>UCM</span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-subtitle">Ultimate Carreira Marvel</span>
+          <span class="brand-caption">Diagnóstico Vocacional e Empregabilidade</span>
+        </div>
       </div>
-      <span class="lgpd-pill" aria-label="Status de conformidade LGPD">
-        🔒 LGPD Zero-Data Storage
-      </span>
+
+      <div class="topbar-actions">
+        <button id="btnArchetypes" type="button" class="tool-btn tool-btn--ghost"
+          aria-haspopup="dialog" aria-controls="archetypesModal">
+          Heróis
+        </button>
+        <button id="btnTheme" type="button" class="tool-btn" aria-pressed="false"
+          aria-label="Mudar para tema escuro">
+          <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 1.5v3m0 15v3m10.5-10.5h-3m-15 0h-3m17.9-7.4-2.1 2.1M6.7 17.3l-2.1 2.1m15 0-2.1-2.1M6.5 6.7 4.4 4.6" />
+          </svg>
+          <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M20.2 15.1A8.8 8.8 0 0 1 8.9 3.8 8.9 8.9 0 1 0 20.2 15.1Z" />
+            <path d="m16.5 4 .5 1.5 1.5.5-1.5.5-.5 1.5L16 6.5l-1.5-.5 1.5-.5.5-1.5Z" />
+          </svg>
+          <span id="themeLabel">Tema: Claro</span>
+        </button>
+      </div>
     </div>
   </header>
 
   <main class="container main-layout">
     <section class="hero-header">
-      <h2 class="hero-title">Qual Herói do UCM Define Sua Carreira?</h2>
+      <p class="hero-kicker">Teste vocacional para jovens profissionais</p>
+      <h1 class="hero-title">Qual herói da Marvel representa o seu perfil profissional?</h1>
       <p class="hero-subtitle">
-        Descubra qual arquétipo do Universo Cinematográfico Marvel reflete seu estilo profissional e receba uma mentoria estratégica gerada por IA.
+        Avalie seu momento profissional, suas competências técnicas e seu estilo de atuação para receber uma leitura personalizada e um plano prático de empregabilidade.
       </p>
     </section>
 
-    <div class="content-grid">
-      <form id="careerForm" class="card form-card" novalidate>
-        <div class="field-group">
-          <label for="work_style">1. Como você prefere trabalhar em equipe?</label>
-          <select id="work_style" required>
-            <option value="Inovador autônomo que cria protótipos rápidos e disruptivos">Inovador autônomo focado em criar ferramentas e automações</option>
-            <option value="Líder tático que organiza a equipe, mantém a ética e protege o time">Líder tático que organiza processos e inspira a equipe</option>
-            <option value="Estrategista analítico que estuda cenários complexos antes de agir">Estrategista analítico focado em arquitetura e estudo profundo</option>
-            <option value="Especialista ágil de execução crítica e resolução silenciosa de crises">Resolvedor ágil focado em apagar incêndios e segurança crítica</option>
-            <option value="Aprendiz versátil, colaborativo e focado em impacto próximo da comunidade">Talento versátil em evolução rápida e foco na experiência do usuário</option>
-          </select>
+    <section class="workspace-stage" aria-live="polite">
+      <form id="careerForm" class="surface-sheet form-sheet" novalidate>
+        <div class="sheet-header">
+          <h2 class="section-heading">Diagnóstico de perfil profissional</h2>
+          <p class="section-description">
+            Preencha os cinco pontos abaixo com sinceridade. Quanto mais específicas forem suas competências e metas, mais preciso será o conselho de carreira.
+          </p>
         </div>
 
+        <fieldset id="careerStageOptions" class="field-group">
+          <legend>1. Qual é o seu momento atual de carreira?</legend>
+          <div class="stage-options">
+            <label class="stage-pill" for="stage_student">
+              <input id="stage_student" name="career_stage" type="radio" required
+                value="Estudante ou em busca de estágio" />
+              <span>Estudante / Estágio</span>
+            </label>
+            <label class="stage-pill" for="stage_junior">
+              <input id="stage_junior" name="career_stage" type="radio"
+                value="Início de carreira (Júnior)" />
+              <span>Início de carreira (Júnior)</span>
+            </label>
+            <label class="stage-pill" for="stage_mid">
+              <input id="stage_mid" name="career_stage" type="radio"
+                value="Profissional em consolidação (Pleno)" />
+              <span>Em consolidação (Pleno)</span>
+            </label>
+            <label class="stage-pill" for="stage_transition">
+              <input id="stage_transition" name="career_stage" type="radio"
+                value="Em transição de carreira" />
+              <span>Transição de carreira</span>
+            </label>
+            <label class="stage-pill" for="stage_senior">
+              <input id="stage_senior" name="career_stage" type="radio"
+                value="Especialização técnica ou liderança (Sênior)" />
+              <span>Especialista / Liderança</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset id="workStyleOptions" class="field-group work-style-group">
+          <legend>2. Como você costuma gerar impacto em projetos e equipes?</legend>
+          <div class="work-style-options">
+            <label class="work-style-card" for="style_iron_man">
+              <input id="style_iron_man" name="work_style" type="radio" required
+                value="Construção de produtos, automação de processos e soluções técnicas inovadoras" />
+              <span class="option-title">Inovação e Construção Técnica</span>
+              <span class="option-description">Crio soluções, automatizo tarefas e busco melhorias com tecnologia.</span>
+            </label>
+            <label class="work-style-card" for="style_captain_america">
+              <input id="style_captain_america" name="work_style" type="radio"
+                value="Colaboração, alinhamento de equipe, ética profissional e liderança pelo exemplo" />
+              <span class="option-title">Colaboração e Liderança</span>
+              <span class="option-description">Organizo o time, comunico com clareza e sustento a confiança do grupo.</span>
+            </label>
+            <label class="work-style-card" for="style_doctor_strange">
+              <input id="style_doctor_strange" name="work_style" type="radio"
+                value="Análise de cenários, pensamento analítico, planejamento e prevenção de riscos" />
+              <span class="option-title">Análise e Estratégia</span>
+              <span class="option-description">Investigo dados, antecipo riscos e estruturo decisões de longo prazo.</span>
+            </label>
+            <label class="work-style-card" for="style_black_widow">
+              <input id="style_black_widow" name="work_style" type="radio"
+                value="Execução ágil, priorização sob pressão, negociação e resolução prática de problemas" />
+              <span class="option-title">Execução e Resolução de Problemas</span>
+              <span class="option-description">Mantenho o foco sob pressão e destravo entregas críticas com pragmatismo.</span>
+            </label>
+            <label class="work-style-card" for="style_black_panther">
+              <input id="style_black_panther" name="work_style" type="radio"
+                value="Visão de negócio, governança, qualidade de processos e impacto sustentável" />
+              <span class="option-title">Qualidade e Visão de Negócio</span>
+              <span class="option-description">Equilibro excelência técnica com governança e resultados sustentáveis.</span>
+            </label>
+            <label class="work-style-card" for="style_spider_man">
+              <input id="style_spider_man" name="work_style" type="radio"
+                value="Aprendizado acelerado, versatilidade técnica e foco genuíno na experiência do usuário" />
+              <span class="option-title">Adaptabilidade e Foco no Usuário</span>
+              <span class="option-description">Aprendo rápido na prática e traduzo necessidades reais em boas entregas.</span>
+            </label>
+          </div>
+        </fieldset>
+
         <div class="field-group">
-          <label for="main_skill">2. Qual é sua principal habilidade hoje?</label>
+          <div class="field-label-row">
+            <label for="main_skill">3. Quais são suas principais competências técnicas ou áreas de domínio?</label>
+            <span id="mainSkillCount" class="char-counter" aria-live="off">0/120</span>
+          </div>
           <input id="main_skill" type="text" required minlength="3" maxlength="120"
-            placeholder="Ex: Desenvolvimento Python, Cloud Azure, Gestão de Pessoas..." />
+            placeholder="Ex.: Python, SQL, UX Design, vendas B2B" />
         </div>
 
         <div class="field-group">
-          <label for="biggest_challenge">3. Qual seu maior desafio profissional no momento?</label>
+          <div class="field-label-row">
+            <label for="biggest_challenge">4. Qual é o seu maior desafio de empregabilidade ou desenvolvimento hoje?</label>
+            <span id="biggestChallengeCount" class="char-counter" aria-live="off">0/200</span>
+          </div>
           <input id="biggest_challenge" type="text" required minlength="3" maxlength="200"
-            placeholder="Ex: Conciliar estudos técnicos com trabalho e conseguir promoção..." />
+            placeholder="Ex.: Conquistar minha primeira vaga" />
         </div>
 
         <div class="field-group">
-          <label for="career_goal">4. Onde você quer chegar nos próximos 2 anos?</label>
+          <div class="field-label-row">
+            <label for="career_goal">5. Qual é o seu principal objetivo profissional para os próximos 12 meses?</label>
+            <span id="careerGoalCount" class="char-counter" aria-live="off">0/200</span>
+          </div>
           <input id="career_goal" type="text" required minlength="3" maxlength="200"
-            placeholder="Ex: Atuar como Engenheiro de Software / DevOps Pleno-Sênior..." />
+            placeholder="Ex.: Atuar como dev júnior ou pleno" />
         </div>
 
-        <div class="consent-box">
-          <input id="lgpd_consent" type="checkbox" required />
-          <label for="lgpd_consent">
-            <strong>Uso Consciente de Dados (LGPD):</strong> Estou ciente de que minhas respostas serão processadas exclusivamente em memória volátil para gerar a recomendação de carreira via IA, sem armazenamento em banco de dados ou compartilhamento com terceiros.
+        <div class="consent-line">
+          <label class="consent-row" for="lgpd_consent">
+            <input id="lgpd_consent" type="checkbox" required />
+            <span>Autorizo o processamento temporário dos meus dados para gerar esta análise.</span>
           </label>
+          <details class="privacy-drawer">
+            <summary>Como os dados são usados</summary>
+            <p id="privacyNotice">
+              Seus dados são processados temporariamente para gerar esta análise. O projeto não mantém banco de dados nem histórico. Quando a análise usa o Google Gemini, os dados enviados seguem a política do provedor.
+            </p>
+          </details>
         </div>
 
-        <button id="submitBtn" type="submit" class="btn-primary">
-          Analisar Perfil Profissional
+        <button id="submitBtn" type="submit" class="btn-marvel">
+          Gerar diagnóstico de carreira
         </button>
 
         <p id="errorBox" class="error-banner hidden" role="alert" aria-live="assertive"></p>
       </form>
 
-      <aside class="result-column" aria-live="polite">
-        <div id="placeholderCard" class="card placeholder-card">
-          <p>Preencha os parâmetros ao lado para gerar seu diagnóstico tático e descobrir seu mentor no UCM.</p>
+      <div id="loadingCard" class="surface-sheet loading-state hidden" role="status">
+        <p class="loading-kicker">Processando diagnóstico</p>
+        <p class="loading-title">Analisando seu perfil profissional e estruturando recomendações...</p>
+        <div class="loading-bar" aria-hidden="true"><div class="loading-bar-fill"></div></div>
+      </div>
+
+      <article id="resultCard" class="surface-sheet result-state hidden">
+        <div class="result-topbar">
+          <span class="result-tag">Resultado do diagnóstico</span>
+          <span id="analysisSourceBadge" class="analysis-source-badge" aria-label="Origem da análise"></span>
         </div>
 
-        <article id="resultCard" class="card result-card hidden">
-          <div class="hero-banner">
-            <img id="heroImage" src="" alt="Retrato licenciado do personagem do UCM" />
-            <div class="hero-overlay"></div>
-            <div class="hero-caption">
-              <div>
-                <span id="alterEgo" class="alter-ego"></span>
-                <h3 id="heroName" class="hero-name"></h3>
-              </div>
-              <span id="compatibilityBadge" class="match-badge"></span>
-            </div>
+        <div class="hero-showcase">
+          <div class="result-emblem-frame">
+            <img id="heroImage" alt="" />
+            <span id="heroImageFallback" class="hero-image-fallback hidden" aria-hidden="true"></span>
+          </div>
+          <div class="hero-identity">
+            <span id="compatibilityBadge" class="match-badge"></span>
+            <h2 id="heroName" class="hero-name" tabindex="-1"></h2>
+            <span id="alterEgo" class="alter-ego"></span>
+          </div>
+        </div>
+
+        <div class="result-narrative">
+          <div class="narrative-block">
+            <h3>Leitura do seu perfil</h3>
+            <p id="traitAnalysis"></p>
           </div>
 
-          <div class="result-body">
-            <p id="imageAttribution" class="attribution-text"></p>
-
-            <div class="info-section">
-              <h4>Identificação de Perfil</h4>
-              <p id="traitAnalysis"></p>
-            </div>
-
-            <div class="info-box advice-box">
-              <h4>Conselho Profissional</h4>
-              <p id="careerAdvice"></p>
-            </div>
-
-            <div class="info-box step-box">
-              <h4>Próximo Passo Recomendado</h4>
-              <p id="nextStep"></p>
-            </div>
-
-            <p id="privacyNotice" class="privacy-footnote"></p>
+          <div class="narrative-block accent-border">
+            <h3>Conselho de carreira e empregabilidade</h3>
+            <p id="careerAdvice"></p>
           </div>
-        </article>
-      </aside>
-    </div>
+
+          <div class="narrative-block">
+            <h3>Próximo passo recomendado</h3>
+            <p id="nextStep"></p>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btnCopyLinkedin" type="button" class="btn-marvel btn-action">
+            Copiar resumo para o LinkedIn
+          </button>
+          <button id="btnResetForm" type="button" class="tool-btn btn-secondary">
+            Fazer nova consulta
+          </button>
+        </div>
+        <p id="copyFeedback" class="copy-feedback hidden" role="status" aria-live="polite"></p>
+      </article>
+    </section>
   </main>
 
-  <footer class="footer">
-    Projeto Acadêmico Open-Source (Licença MIT) • Desenvolvido com Python, FastAPI e Google Gemini API
-  </footer>
+  <dialog id="archetypesModal" class="archetypes-modal" aria-labelledby="archetypesModalTitle">
+    <div class="modal-header">
+      <div>
+        <h2 id="archetypesModalTitle" class="section-heading">Heróis da Marvel</h2>
+        <p class="modal-subtitle">Conheça os seis perfis de referência utilizados no diagnóstico.</p>
+      </div>
+      <button id="btnCloseArchetypes" type="button" class="tool-btn" aria-label="Fechar janela de heróis">
+        Fechar
+      </button>
+    </div>
+    <div id="heroRosterGrid" class="hero-roster-preview"></div>
+    <p id="heroArchetypeSummary" class="archetype-summary hidden" role="status"></p>
+  </dialog>
 
+  <footer class="footer">
+    <div class="container footer-content">
+      <p>UCM - Ultimate Carreira Marvel | Projeto pessoal de portfólio | Código aberto (MIT) | Python, FastAPI e Google Gemini</p>
+      <p class="footer-credits">Projeto independente, sem vínculo com a Marvel ou a Disney. Marvel e os nomes de personagens são marcas de seus respectivos titulares.</p>
+    </div>
+  </footer>
 </body>
 </html>

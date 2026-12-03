@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Emblema do Homem de Ferro</title>
+  <path d="m128 17 102 59v104l-102 59-102-59V76z"/>
+  <path d="m128 49 74 43v76l-74 43-74-43V92z"/>
+  <path d="m128 82 45 26v40l-45 26-45-26v-40z"/>
+  <circle cx="128" cy="128" r="14" fill="#ed1d24" stroke="none"/>
+</svg>

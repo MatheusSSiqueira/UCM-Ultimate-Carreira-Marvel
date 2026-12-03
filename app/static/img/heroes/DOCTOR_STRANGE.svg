@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Emblema do Doutor Estranho</title>
+  <circle cx="128" cy="128" r="110"/>
+  <circle cx="128" cy="128" r="78" stroke="#ed1d24"/>
+  <path d="m128 54 19 55 55 19-55 19-19 55-19-55-55-19 55-19z"/>
+  <path d="m128 103 25 25-25 25-25-25z" fill="#ed1d24" stroke="none"/>
+  <path d="M128 18v23m0 174v23M18 128h23m174 0h23"/>
+</svg>

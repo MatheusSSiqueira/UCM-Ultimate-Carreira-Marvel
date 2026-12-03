@@ -1,0 +1,66 @@
+name: Verificação de imagem Docker
+
+on:
+  workflow_run:
+    workflows: ["CI Pipeline - Lint, Frontend Check & Test"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  docker-smoke-test:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o commit aprovado pelo CI
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Construir imagem Docker
+        run: docker build --tag ucm-smoke-test .
+
+      - name: Executar verificações de fumaça
+        shell: bash
+        run: |
+          set -euo pipefail
+          container_id="$(docker run -d \
+            -e PORT=8000 \
+            -e TRUST_PROXY=true \
+            -e TRUSTED_PROXY_HOPS=1 \
+            -e MAX_REQUESTS_PER_WINDOW=10 \
+            -p 8000:8000 \
+            ucm-smoke-test)"
+          trap 'docker rm -f "$container_id" >/dev/null' EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/api/v1/health >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+
+          curl --fail --silent http://127.0.0.1:8000/api/v1/health
+          curl --fail --silent http://127.0.0.1:8000/ >/dev/null
+          heroes_response="$(curl --fail --silent http://127.0.0.1:8000/api/v1/heroes)"
+          python -c 'import json, sys; assert len(json.loads(sys.argv[1])) == 6' "$heroes_response"
+          version_response="$(curl --fail --silent http://127.0.0.1:8000/api/v1/version)"
+          python -c 'import json, sys; assert json.loads(sys.argv[1])["version"] == "2.0.0"' "$version_response"
+
+          match_response="$(curl --fail --silent \
+            -H 'Content-Type: application/json' \
+            -d '{"work_style":"Inovador autônomo","main_skill":"Python e FastAPI","biggest_challenge":"Escalar arquitetura","career_goal":"Engenheiro Sênior","lgpd_consent":true}' \
+            http://127.0.0.1:8000/api/v1/match)"
+          python -c 'import json, sys; assert json.loads(sys.argv[1])["analysis_source"] == "regras"' "$match_response"
+
+          for request_number in $(seq 1 11); do
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' \
+              -H 'Content-Type: application/json' \
+              -H 'X-Forwarded-For: 1.1.1.1, 2.2.2.2' \
+              -d '{"work_style":"Inovador autônomo","main_skill":"Python e FastAPI","biggest_challenge":"Escalar arquitetura","career_goal":"Engenheiro Sênior","lgpd_consent":true}' \
+              http://127.0.0.1:8000/api/v1/match)"
+            if [ "$request_number" -le 10 ]; then
+              test "$status" = "200"
+            else
+              test "$status" = "429"
+            fi
+          done
