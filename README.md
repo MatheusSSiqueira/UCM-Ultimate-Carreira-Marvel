@@ -2,17 +2,17 @@
 
 [![CI](https://github.com/MatheusSSiqueira/UCM-Ultimate-Carreira-Marvel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MatheusSSiqueira/UCM-Ultimate-Carreira-Marvel/actions/workflows/ci.yml)
 
-Aplicação web que relaciona o perfil profissional informado por você a um arquétipo de herói da Marvel e apresenta sugestões para sua carreira. O projeto usa Python 3.12, FastAPI e, quando configurado, Google Gemini. A interface é estática, sem frameworks e sem CDN de scripts.
+Aplicação web voltada ao público jovem e a profissionais no LinkedIn que conecta um teste vocacional de empregabilidade e competências técnicas aos heróis da Marvel, entregando orientação prática de carreira. O projeto usa Python 3.12, FastAPI e Google Gemini, com interface estática editorial sem frameworks e sem CDN de scripts.
 
-[Abrir aplicação publicada](https://URL-DA-APLICACAO.onrender.com) (link provisório; será atualizado após a confirmação da publicação).
+[Abrir aplicação publicada](https://ucm-ultimate-carreira-marvel.onrender.com)
 
 ## Funcionalidades
 
-- Formulário de perfil profissional com validação no navegador e na API.
-- Análise por IA com Google Gemini ou análise por regras quando a chave não está configurada ou o serviço não pode ser usado.
-- Recomendações estruturadas: compatibilidade, análise do perfil, orientação de carreira e próximo passo.
-- Indicação da origem da análise no resultado.
-- Interface responsiva com os temas HQ e Escuro, quadros de personagens em SVG original e fundos ilustrados sem imagens externas no tema Escuro.
+- Teste vocacional focado em empregabilidade: momento de carreira, estilo de atuação, competências técnicas, desafio atual e objetivo profissional.
+- Análise assistida por IA com Google Gemini (`gemini-3.5-flash-lite` como modelo padrão), com **fallback automático entre modelos** (`GEMINI_FALLBACK_MODELS`) e contingência determinística por regras caso a chave não esteja configurada ou o serviço esteja indisponível.
+- Resultado estruturado com leitura do perfil, orientação de carreira, próximo passo prático, botão para copiar resumo pronto para o LinkedIn e indicação da origem da análise.
+- Catálogo de heróis separado do formulário em modal sob demanda, com renders em WebP otimizados (fundo transparente) e suporte automático a `.webp`, `.png`, `.jpg` e `.svg`.
+- Interface editorial responsiva com temas **Claro** e **Escuro** e contraste WCAG verificado automaticamente no CI.
 - Limites de consultas em memória por IP e globais para reduzir solicitações excessivas.
 
 ## Como executar localmente
@@ -31,7 +31,7 @@ Crie o arquivo local de configuração a partir do exemplo:
 cp .env.example .env
 ```
 
-Edite `.env` se quiser configurar uma chave do Google Gemini. Sem uma chave válida, a aplicação usa o modo de análise por regras. Inicie o servidor:
+Edite `.env` se quiser configurar uma chave do Google Gemini. Sem uma chave válida, a aplicação usa o modo determinístico por regras. Inicie o servidor:
 
 ```bash
 uvicorn app.main:app --reload
@@ -41,14 +41,15 @@ A aplicação fica disponível em `http://127.0.0.1:8000`. A documentação inte
 
 ## Publicação
 
-Consulte o [guia de implantação](DEPLOY.md) para publicar o projeto na Render usando Docker.
+Consulte o [guia de implantação](DEPLOY.md) para publicar o projeto na Render usando Docker e Blueprint (`render.yaml`).
 
 ## Variáveis de ambiente
 
 | Variável | Finalidade | Valor padrão |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Chave para solicitar análises ao Google Gemini. Deixe vazia para usar o modo por regras. | Vazia no arquivo de exemplo |
-| `GEMINI_MODEL` | Nome do modelo usado nas análises do Google Gemini. | `gemini-3.8-flash` |
+| `GEMINI_MODEL` | Nome do modelo principal usado nas análises do Google Gemini. | `gemini-3.5-flash-lite` |
+| `GEMINI_FALLBACK_MODELS` | Lista separada por vírgula de modelos secundários tentados automaticamente em caso de erro ou indisponibilidade do modelo principal. | `gemini-3.6-flash,gemini-3.8-flash` |
 | `TRUST_PROXY` | Permite usar `X-Forwarded-For` para identificar o IP quando a aplicação está atrás de proxy confiável. | `false` |
 | `TRUSTED_PROXY_HOPS` | Saltos confiáveis contados a partir do fim de `X-Forwarded-For`, quando `TRUST_PROXY=true`. | `1` |
 | `RATE_LIMIT_WINDOW_SECONDS` | Duração da janela do limite de consultas, em segundos. | `60` |
@@ -61,10 +62,10 @@ Consulte o [guia de implantação](DEPLOY.md) para publicar o projeto na Render 
 Com as dependências de desenvolvimento instaladas, execute:
 
 ```bash
-ruff check app tests && pytest -q
+ruff check app tests && python scripts/check_contrast.py && pytest -q
 ```
 
-O roteiro de verificação manual da interface está em [`tests/frontend_smoke.md`](tests/frontend_smoke.md). A integração contínua também executa verificações de qualidade e testes.
+O roteiro de verificação manual da interface está em [`tests/frontend_smoke.md`](tests/frontend_smoke.md). A integração contínua também executa verificações de sintaxe JS, contraste WCAG, auditoria de dependências (`pip-audit`), testes automatizados e build Docker.
 
 ## Estrutura de diretórios
 
@@ -74,8 +75,11 @@ O roteiro de verificação manual da interface está em [`tests/frontend_smoke.m
 │   └── devcontainer.json
 ├── .github/
 │   ├── copilot-instructions.md
+│   ├── dependabot.yml
 │   ├── pull_request_template.md
-│   └── workflows/ci.yml
+│   └── workflows/
+│       ├── ci.yml
+│       └── deploy-check.yml
 ├── app/
 │   ├── __init__.py
 │   ├── main.py
@@ -87,9 +91,11 @@ O roteiro de verificação manual da interface está em [`tests/frontend_smoke.m
 │       ├── styles.css
 │       ├── theme-init.js
 │       └── img/
-│           ├── heroes/          # Símbolos originais em SVG
-│           │   └── LEIAME.md   # Orientações para símbolos
+│           ├── heroes/          # Renders WebP dos heróis e fallbacks SVG
+│           │   └── LEIAME.md    # Orientações para substituição das imagens
 │           └── hq/LEIAME.md     # Orientações para imagens opcionais
+├── scripts/
+│   └── check_contrast.py
 ├── tests/
 │   ├── __init__.py
 │   ├── frontend_smoke.md
@@ -98,10 +104,12 @@ O roteiro de verificação manual da interface está em [`tests/frontend_smoke.m
 ├── .gitignore
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
+├── DEPLOY.md
 ├── Dockerfile
 ├── LICENSE
 ├── pyproject.toml
 ├── README.md
+├── render.yaml
 ├── requirements-dev.txt
 ├── requirements.txt
 └── SECURITY.md
@@ -110,23 +118,15 @@ O roteiro de verificação manual da interface está em [`tests/frontend_smoke.m
 ## Limitações conhecidas
 
 - Os limites de consultas por IP e global são mantidos em memória no processo. Eles são reiniciados quando o servidor reinicia e não são compartilhados entre várias instâncias.
-- Sem uma chave Gemini válida, ou quando uma solicitação ao serviço falha, a aplicação usa regras locais para gerar o resultado.
-- As fontes Bangers, Chakra Petch e Inter são carregadas pelo Google Fonts; precisam de conexão externa e têm fontes de contingência locais do sistema. A política CSP permite apenas a folha de estilos do Google Fonts e seus arquivos de fonte.
-- O projeto não inclui imagens de quadrinhos ou logotipos protegidos. Consulte [`app/static/img/hq/LEIAME.md`](app/static/img/hq/LEIAME.md) antes de adicionar imagens aos painéis.
+- Sem uma chave Gemini válida, ou quando todos os modelos configurados estiverem indisponíveis, a aplicação utiliza o motor determinístico por regras para gerar o resultado.
+- As fontes `Space Grotesk` e `Inter` são carregadas pelo Google Fonts; precisam de conexão externa e têm fontes de contingência locais do sistema. A política CSP permite apenas a folha de estilos do Google Fonts e seus arquivos de fonte.
 
 ## Segurança e privacidade
 
 O projeto é **projetado com princípios de privacidade (LGPD): sem persistência própria; os dados enviados ao Google Gemini seguem a política do provedor**. A verificação `/api/v1/health` informa `persistence: stateless`. A aplicação não mantém banco de dados ou histórico e não registra o conteúdo digitado nos próprios logs.
 
-A API valida os campos e seus limites de tamanho; a entrada tem caracteres de controle removidos e espaços normalizados. A interface insere o conteúdo recebido como texto, sem interpretar dados externos como HTML. A política CSP permite scripts apenas da própria aplicação (`script-src 'self'`) e não permite scripts inline. O limite de consultas em memória é uma medida básica de controle, não um serviço de proteção distribuído.
+A API valida os campos e seus limites de tamanho; a entrada tem caracteres de controle removidos e espaços normalizados. A interface insere o conteúdo recebido como texto (`textContent`), sem interpretar dados externos como HTML. A política CSP permite scripts apenas da própria aplicação (`script-src 'self'`) e não permite scripts inline.
 
 ## Licença
 
 O código é distribuído sob a licença MIT. Este é um projeto independente, sem vínculo com a Marvel ou a Disney. Os nomes de personagens e as marcas pertencem aos seus respectivos titulares. O uso é demonstrativo e não comercial.
-
-## Roadmap
-
-- Substituir o limite de consultas em memória por uma solução compartilhada entre instâncias.
-- Criar testes automatizados para os fluxos e a validação do formulário no navegador.
-- Ampliar a verificação de acessibilidade por teclado e leitores de tela.
-- Melhorar o tratamento de indisponibilidade do Gemini sem registrar dados enviados.

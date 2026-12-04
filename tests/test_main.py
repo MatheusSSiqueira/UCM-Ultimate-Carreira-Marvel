@@ -173,6 +173,7 @@ def test_gemini_api_error_uses_fallback_and_logs_unavailable_model(
 ):
     monkeypatch.setenv("GEMINI_API_KEY", "configured-key")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-model-test")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "")
     profile = UserProfileRequest.model_validate(valid_profile_payload())
 
     with patch("app.main.genai.Client") as mock_client:
@@ -200,8 +201,46 @@ def test_gemini_api_error_uses_fallback_and_logs_unavailable_model(
     assert "Modelo gemini-model-test indisponível para esta chave" in caplog.text
 
 
+def test_gemini_automatic_model_fallback_recovers_from_server_error(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "configured-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-primary-test")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "gemini-backup-test")
+    profile = UserProfileRequest.model_validate(valid_profile_payload())
+
+    valid_json = AIHeroDecision(
+        hero_key=HeroKey.IRON_MAN,
+        compatibility_score=93,
+        trait_analysis="Perfil técnico voltado à automação e entregas práticas.",
+        career_advice="Consolide projetos documentados com testes automatizados.",
+        recommended_next_step="Publique um estudo de caso técnico no LinkedIn.",
+    ).model_dump_json()
+
+    class FakeResponse:
+        text = valid_json
+
+    with patch("app.main.genai.Client") as mock_client:
+        mock_client.return_value.models.generate_content.side_effect = [
+            main.errors.APIError(
+                503,
+                {"error": {"code": 503, "status": "UNAVAILABLE", "message": "Overloaded"}},
+            ),
+            FakeResponse(),
+        ]
+
+        decision, analysis_source = main.generate_ai_decision(profile)
+
+    assert analysis_source == "ia"
+    assert decision.hero_key == HeroKey.IRON_MAN
+    called_models = [
+        call.kwargs["model"]
+        for call in mock_client.return_value.models.generate_content.call_args_list
+    ]
+    assert called_models == ["gemini-primary-test", "gemini-backup-test"]
+
+
 def test_gemini_network_timeout_falls_back_to_rules(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "configured-key")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "")
     profile = UserProfileRequest.model_validate(valid_profile_payload())
 
     with patch("app.main.genai.Client") as mock_client:
@@ -279,7 +318,7 @@ def test_version_endpoint_returns_current_version():
     response = client.get("/api/v1/version")
 
     assert response.status_code == 200
-    assert response.json() == {"version": "2.0.0"}
+    assert response.json() == {"version": "2.1.0"}
 
 
 def test_favicon_route_redirects_to_svg():
