@@ -89,7 +89,7 @@ Consulte o [guia de implantação](DEPLOY.md) para o fluxo passo a passo no **Go
 Com as dependências de desenvolvimento instaladas, execute:
 
 ```bash
-ruff check app tests && python scripts/check_contrast.py && pytest -q
+ruff check app tests scripts && python scripts/check_contrast.py && pytest -q
 ```
 
 Para auditar vulnerabilidades conhecidas nas dependências Python:

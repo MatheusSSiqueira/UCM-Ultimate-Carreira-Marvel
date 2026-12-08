@@ -24,7 +24,9 @@ def clear_runtime_state():
 def valid_profile_payload():
     return {
         "career_stage": "Início de carreira (Júnior)",
-        "work_style": "Construção de produtos, automação de processos e soluções técnicas inovadoras",
+        "work_style": (
+            "Construção de produtos, automação de processos e soluções técnicas inovadoras"
+        ),
         "main_skill": "Python e FastAPI",
         "biggest_challenge": "Escalar arquitetura e estruturar portfólio",
         "career_goal": "Atuar como engenheiro de software pleno",
@@ -318,7 +320,29 @@ def test_version_endpoint_returns_current_version():
     response = client.get("/api/v1/version")
 
     assert response.status_code == 200
-    assert response.json() == {"version": "2.1.0"}
+    assert response.json() == {"version": main.__version__}
+
+
+def test_health_check_reports_fallback_models_and_deduplicates(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-primary")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "gemini-primary, gemini-backup, gemini-backup")
+
+    response = client.get("/api/v1/health")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "healthy",
+        "persistence": "stateless",
+        "ai_enabled": False,
+        "ai_model": "gemini-primary",
+        "ai_fallback_models": ["gemini-backup"],
+    }
+
+
+def test_hero_key_uses_strenum_string_serialization():
+    assert str(HeroKey.IRON_MAN) == "IRON_MAN"
+    assert HeroKey.IRON_MAN == "IRON_MAN"
 
 
 def test_favicon_route_redirects_to_svg():
@@ -432,8 +456,12 @@ def test_successful_hero_match(mock_ai):
             hero_key=HeroKey.IRON_MAN,
             compatibility_score=95,
             trait_analysis="Perfil altamente orientado à resolução técnica com automação.",
-            career_advice="Invista em arquitetura de sistemas distribuídos e lidere revisões de código.",
-            recommended_next_step="Containerize seus projetos principais e documente decisões arquiteturais.",
+            career_advice=(
+                "Invista em arquitetura de sistemas distribuídos e lidere revisões de código."
+            ),
+            recommended_next_step=(
+                "Containerize seus projetos principais e documente decisões arquiteturais."
+            ),
         ),
         "ia",
     )

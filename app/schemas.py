@@ -1,10 +1,11 @@
 import re
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 
-class HeroKey(str, Enum):
+class HeroKey(StrEnum):
     IRON_MAN = "IRON_MAN"
     CAPTAIN_AMERICA = "CAPTAIN_AMERICA"
     BLACK_PANTHER = "BLACK_PANTHER"
@@ -71,3 +72,15 @@ class HeroCatalogEntry(BaseModel):
     alter_ego: str
     image_url: str
     archetype_summary: str
+
+
+class HealthResponse(BaseModel):
+    status: Literal["healthy"]
+    persistence: Literal["stateless"]
+    ai_enabled: bool
+    ai_model: str
+    ai_fallback_models: list[str]
+
+
+class VersionResponse(BaseModel):
+    version: str

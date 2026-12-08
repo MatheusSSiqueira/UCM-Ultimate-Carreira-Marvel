@@ -3,6 +3,22 @@
 Este arquivo registra as mudanças relevantes do UCM - Ultimate Carreira Marvel.
 O formato segue as convenções do Keep a Changelog e o versionamento semântico.
 
+## [2.2.0] - 2026-12-08
+
+### Adicionado
+
+- `docker-compose.yml` para execução local reprodutível com carregamento opcional de `.env` e monitoramento automático de saúde em `/api/v1/health`.
+- Modelos Pydantic tipados `HealthResponse` e `VersionResponse` nos endpoints `/api/v1/health` e `/api/v1/version`.
+- Guia passo a passo de implantação no **Google Cloud Run** com **Artifact Registry**, **Cloud Build** e **Google Cloud Secret Manager** em `DEPLOY.md`, além da seção consolidada de **Arquitetura Cloud, Containerização e DevOps** no `README.md`.
+- Validação de `docker compose config`, usuário não-root, `HEALTHCHECK` e simulação de porta dinâmica (`PORT=8080`, `ENV=production`) nos workflows de CI/CD.
+
+### Alterado
+
+- `Dockerfile` convertido para build multi-stage (`builder` com `/opt/venv` e `runtime` enxuto sem `pip` e sem privilégios de root).
+- Dependências atualizadas para as versões estáveis mais recentes em Python 3.12 (`fastapi==0.165.2`, `uvicorn[standard]==0.56.0`, `google-genai==3.8.0`, `ruff==0.17.6`), eliminando avisos de depreciação nos testes.
+- `HeroKey` migrado para `enum.StrEnum` (padrão Python 3.12), caminhos estáticos resolvidos de forma independente do diretório de trabalho e regras de lint ampliadas em `pyproject.toml`.
+- `.devcontainer/devcontainer.json` atualizado para `python:1-3.12-bookworm` com formatação integrada via Ruff; `.env.example` atualizado com `ENV` e `PORT`; roteiro `tests/frontend_smoke.md` sincronizado com a interface atual.
+
 ## [2.1.0] - 2026-12-04
 
 ### Adicionado

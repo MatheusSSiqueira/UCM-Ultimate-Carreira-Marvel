@@ -1,5 +1,5 @@
-import logging
 import json
+import logging
 import os
 import re
 import threading
@@ -10,22 +10,23 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
 
-from pydantic import ValidationError
-
-from app import __version__
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
+from pydantic import ValidationError
 
+from app import __version__
 from app.schemas import (
     AIHeroDecision,
+    HealthResponse,
     HeroCatalogEntry,
     HeroKey,
     HeroMatchResponse,
     UserProfileRequest,
+    VersionResponse,
 )
 
 load_dotenv()
@@ -150,9 +151,11 @@ _gemini_clients: dict[str, genai.Client] = {}
 AnalysisSource = Literal["ia", "regras"]
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_GEMINI_FALLBACK_MODELS = ("gemini-3.6-flash", "gemini-3.8-flash")
-HEROES_IMAGE_DIRECTORY = Path("app/static/img/heroes")
+APP_DIR = Path(__file__).resolve().parent
+STATIC_DIR = APP_DIR / "static"
+HEROES_IMAGE_DIRECTORY = STATIC_DIR / "img" / "heroes"
 HERO_IMAGE_EXTENSIONS = (".webp", ".png", ".jpg", ".jpeg", ".svg")
-HQ_PANELS_DIRECTORY = Path("app/static/img/hq")
+HQ_PANELS_DIRECTORY = STATIC_DIR / "img" / "hq"
 HQ_PANEL_EXTENSIONS = (".webp", ".jpg", ".jpeg", ".png")
 HQ_PANEL_URL_SAFE = "!()*'~-._"
 
@@ -241,7 +244,10 @@ def enforce_rate_limit(client_ip: str) -> None:
         ):
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Você atingiu o limite de consultas. Aguarde alguns instantes e tente novamente.",
+                detail=(
+                    "Você atingiu o limite de consultas. "
+                    "Aguarde alguns instantes e tente novamente."
+                ),
             )
         recent_calls.append(now)
         _ip_request_log[client_ip] = recent_calls
@@ -457,21 +463,21 @@ def generate_ai_decision(
     return build_deterministic_match(payload), "regras"
 
 
-@app.get("/api/v1/health")
-async def health_check():
+@app.get("/api/v1/health", response_model=HealthResponse)
+async def health_check() -> HealthResponse:
     candidate_models = get_gemini_candidate_models()
-    return {
-        "status": "healthy",
-        "persistence": "stateless",
-        "ai_enabled": get_gemini_api_key() is not None,
-        "ai_model": candidate_models[0],
-        "ai_fallback_models": candidate_models[1:],
-    }
+    return HealthResponse(
+        status="healthy",
+        persistence="stateless",
+        ai_enabled=get_gemini_api_key() is not None,
+        ai_model=candidate_models[0],
+        ai_fallback_models=candidate_models[1:],
+    )
 
 
-@app.get("/api/v1/version")
-async def version_check():
-    return {"version": __version__}
+@app.get("/api/v1/version", response_model=VersionResponse)
+async def version_check() -> VersionResponse:
+    return VersionResponse(version=__version__)
 
 
 @app.get("/api/v1/heroes", response_model=list[HeroCatalogEntry])
@@ -523,15 +529,15 @@ def match_hero(payload: UserProfileRequest, request: Request):
         career_advice=decision.career_advice,
         recommended_next_step=decision.recommended_next_step,
         privacy_notice=(
-            "Seus dados foram processados temporariamente para gerar esta análise. O projeto não mantém "
-            "banco de dados nem histórico. Quando a análise usa o Google Gemini, os dados enviados seguem "
-            "a política do provedor."
+            "Seus dados foram processados temporariamente para gerar esta análise. O projeto "
+            "não mantém banco de dados nem histórico. Quando a análise usa o Google Gemini, os "
+            "dados enviados seguem a política do provedor."
         ),
         analysis_source=analysis_source,
     )
 
 
-app.mount("/static", StaticFiles(directory="app/static"), name="static")
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -541,4 +547,4 @@ async def favicon():
 
 @app.get("/")
 async def serve_spa():
-    return FileResponse("app/static/index.html")
+    return FileResponse(STATIC_DIR / "index.html")
