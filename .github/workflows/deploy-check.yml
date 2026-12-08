@@ -44,7 +44,7 @@ jobs:
           heroes_response="$(curl --fail --silent http://127.0.0.1:8000/api/v1/heroes)"
           python -c 'import json, sys; assert len(json.loads(sys.argv[1])) == 6' "$heroes_response"
           version_response="$(curl --fail --silent http://127.0.0.1:8000/api/v1/version)"
-          python -c 'import json, sys; assert json.loads(sys.argv[1])["version"] == "2.0.0"' "$version_response"
+          python -c 'import json, sys; from app import __version__; assert json.loads(sys.argv[1])["version"] == __version__' "$version_response"
 
           match_response="$(curl --fail --silent \
             -H 'Content-Type: application/json' \
