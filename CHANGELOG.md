@@ -19,6 +19,12 @@ O formato segue as convenções do Keep a Changelog e o versionamento semântico
 - `HeroKey` migrado para `enum.StrEnum` (padrão Python 3.12), caminhos estáticos resolvidos de forma independente do diretório de trabalho e regras de lint ampliadas em `pyproject.toml`.
 - `.devcontainer/devcontainer.json` atualizado para `python:1-3.12-bookworm` com formatação integrada via Ruff; `.env.example` atualizado com `ENV` e `PORT`; roteiro `tests/frontend_smoke.md` sincronizado com a interface atual.
 
+### Removido
+
+- Arquivo legado de deploy na Render (`render.yaml`) e referências obsoletas ao Blueprint da Render em `README.md`, `DEPLOY.md` e `.dockerignore`.
+- Pasta não utilizada `app/static/img/hq/`, rota legada `/api/v1/hq-panels` em `app/main.py` e ramo de tema `"hq"` em `app/static/theme-init.js`.
+- Emblemas geométricos `.svg` da v1.0 em `app/static/img/heroes/`, substituídos pelos renders `.webp` (mantendo o suporte automático a `.webp`, `.png`, `.jpg` e `.svg`).
+
 ## [2.1.0] - 2026-12-04
 
 ### Adicionado

@@ -15,12 +15,12 @@ Esta pasta armazena as imagens exibidas no resultado do diagnóstico e no catál
 
 A aplicação detecta automaticamente o melhor arquivo disponível para cada herói nesta ordem de prioridade:
 
-1. `.webp` (recomendado pelo menor peso e alta qualidade)
+1. `.webp` (formato atual recomendado pelo menor peso e alta qualidade)
 2. `.png`
 3. `.jpg` / `.jpeg`
-4. `.svg` (fallback atual)
+4. `.svg`
 
-Para substituir qualquer emblema atual por uma imagem oficial do herói ou símbolo aprovado, basta adicionar o arquivo correspondente (por exemplo, `IRON_MAN.webp` ou `IRON_MAN.png`) nesta pasta. Não é necessário alterar o código.
+Para substituir qualquer render atual por uma nova imagem aprovada do herói, basta substituir o arquivo correspondente (por exemplo, `IRON_MAN.webp` ou `IRON_MAN.png`) nesta pasta. Não é necessário alterar o código.
 
 ## Recomendações técnicas
 

@@ -8,7 +8,6 @@ import unicodedata
 from collections import OrderedDict
 from pathlib import Path
 from typing import Literal
-from urllib.parse import quote
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Response, status
@@ -155,9 +154,6 @@ APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
 HEROES_IMAGE_DIRECTORY = STATIC_DIR / "img" / "heroes"
 HERO_IMAGE_EXTENSIONS = (".webp", ".png", ".jpg", ".jpeg", ".svg")
-HQ_PANELS_DIRECTORY = STATIC_DIR / "img" / "hq"
-HQ_PANEL_EXTENSIONS = (".webp", ".jpg", ".jpeg", ".png")
-HQ_PANEL_URL_SAFE = "!()*'~-._"
 
 
 def get_gemini_model() -> str:
@@ -196,7 +192,7 @@ def resolve_hero_image_url(hero_key: HeroKey) -> str:
         candidate = HEROES_IMAGE_DIRECTORY / f"{hero_key.value}{extension}"
         if candidate.is_file():
             return f"/static/img/heroes/{candidate.name}"
-    return f"/static/img/heroes/{hero_key.value}.svg"
+    return f"/static/img/heroes/{hero_key.value}.webp"
 
 
 @app.middleware("http")
@@ -491,24 +487,6 @@ def list_heroes():
             archetype_summary=metadata["archetype_summary"],
         )
         for hero_key, metadata in HERO_CATALOG.items()
-    ]
-
-
-@app.get("/api/v1/hq-panels")
-def list_hq_panels() -> list[dict[str, str]]:
-    if not HQ_PANELS_DIRECTORY.is_dir():
-        return []
-    panels = [
-        panel
-        for panel in sorted(HQ_PANELS_DIRECTORY.glob("painel-*"))
-        if panel.is_file() and panel.suffix.lower() in HQ_PANEL_EXTENSIONS
-    ]
-    return [
-        {
-            "name": panel.name,
-            "url": f"/static/img/hq/{quote(panel.name, safe=HQ_PANEL_URL_SAFE)}",
-        }
-        for panel in panels
     ]
 
 

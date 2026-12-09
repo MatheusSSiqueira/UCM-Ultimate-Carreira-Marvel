@@ -265,8 +265,6 @@ def test_home_page_uses_focused_editorial_layout_and_official_product_name():
     assert '<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"' in response.text
     assert '<html lang="pt-BR" data-theme="light">' in response.text
     assert '<script src="/static/theme-init.js"></script>' in response.text
-    assert 'id="hqWall"' not in response.text
-    assert 'id="placeholderCard"' not in response.text
     assert 'id="archetypesModal"' in response.text
     assert 'id="btnArchetypes"' in response.text
     assert 'id="btnTheme"' in response.text
@@ -380,36 +378,7 @@ def test_resolve_hero_image_url_prefers_raster_over_svg(tmp_path, monkeypatch):
 
     assert main.resolve_hero_image_url(HeroKey.IRON_MAN) == "/static/img/heroes/IRON_MAN.png"
     assert main.resolve_hero_image_url(HeroKey.SPIDER_MAN) == "/static/img/heroes/SPIDER_MAN.webp"
-    assert main.resolve_hero_image_url(HeroKey.BLACK_WIDOW) == "/static/img/heroes/BLACK_WIDOW.svg"
-
-
-def test_hq_panels_endpoint_returns_empty_list_when_directory_has_no_panels(
-    tmp_path, monkeypatch
-):
-    monkeypatch.setattr(main, "HQ_PANELS_DIRECTORY", tmp_path)
-
-    response = client.get("/api/v1/hq-panels")
-
-    assert response.status_code == 200
-    assert response.json() == []
-
-
-def test_hq_panels_endpoint_lists_supported_image_panels(tmp_path, monkeypatch):
-    (tmp_path / "painel-02.webp").write_bytes(b"webp")
-    (tmp_path / "painel-01.jpg").write_bytes(b"jpg")
-    (tmp_path / "painel-03.png").write_bytes(b"png")
-    (tmp_path / "painel-ignorado.txt").write_bytes(b"txt")
-    (tmp_path / "outro-painel.webp").write_bytes(b"webp")
-    monkeypatch.setattr(main, "HQ_PANELS_DIRECTORY", tmp_path)
-
-    response = client.get("/api/v1/hq-panels")
-
-    assert response.status_code == 200
-    assert response.json() == [
-        {"name": "painel-01.jpg", "url": "/static/img/hq/painel-01.jpg"},
-        {"name": "painel-02.webp", "url": "/static/img/hq/painel-02.webp"},
-        {"name": "painel-03.png", "url": "/static/img/hq/painel-03.png"},
-    ]
+    assert main.resolve_hero_image_url(HeroKey.BLACK_WIDOW) == "/static/img/heroes/BLACK_WIDOW.webp"
 
 
 def test_separated_frontend_assets_served():

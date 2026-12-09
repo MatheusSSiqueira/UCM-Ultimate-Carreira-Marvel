@@ -4,8 +4,6 @@
 
 Aplicação web voltada ao público jovem e a profissionais no LinkedIn que conecta um teste vocacional de empregabilidade e competências técnicas aos heróis da Marvel, entregando orientação prática de carreira. O projeto usa Python 3.12, FastAPI e Google Gemini, com interface estática editorial sem frameworks e sem CDN de scripts.
 
-[Abrir aplicação publicada](https://ucm-ultimate-carreira-marvel.onrender.com)
-
 ## Funcionalidades
 
 - Teste vocacional focado em empregabilidade: momento de carreira, estilo de atuação, competências técnicas, desafio atual e objetivo profissional.
@@ -59,15 +57,15 @@ Em ambas as opções, a aplicação fica disponível em `http://127.0.0.1:8000`.
 
 ## Arquitetura Cloud, Containerização e DevOps
 
-- **Dockerfile multi-stage otimizado:** o [`Dockerfile`](Dockerfile) separa o estágio `builder` (instalação de dependências em ambiente virtual isolado `/opt/venv`) do estágio `runtime` (`python:3.12-slim` enxuto contendo apenas `/opt/venv` e `app/`), executando com usuário não-root (`appuser`), `HEALTHCHECK` nativo e suporte à porta dinâmica via `PORT` — compatível com **Google Cloud Run** e **Render**.
+- **Dockerfile multi-stage otimizado:** o [`Dockerfile`](Dockerfile) separa o estágio `builder` (instalação de dependências em ambiente virtual isolado `/opt/venv` com remoção do `pip`) do estágio `runtime` (`python:3.12-slim` enxuto contendo apenas `/opt/venv` e `app/`), executando com usuário não-root (`appuser`), `HEALTHCHECK` nativo e suporte à porta dinâmica via `PORT` — pronto para **Google Cloud Run** e outros provedores de contêineres.
 - **Execução local reprodutível:** o [`docker-compose.yml`](docker-compose.yml) padroniza o build e a execução em contêiner com validação contínua de saúde e carregamento opcional de `.env`.
 - **Variáveis de ambiente e gestão de segredos:** nenhuma credencial é versionada no repositório; em ambiente local utiliza-se `.env` (ignorado pelo Git e pelo Docker) e em produção no Google Cloud Run recomenda-se o **Google Cloud Secret Manager** para `GEMINI_API_KEY`.
 - **Healthcheck (`/api/v1/health`):** expõe o estado operacional da instância (`status: "healthy"`, `persistence: "stateless"`, `ai_enabled`, `ai_model` e `ai_fallback_models`), utilizado por sondas de integridade locais e em nuvem.
-- **Entrega contínua e qualidade automatizada:** o pipeline no GitHub Actions (`.github/workflows/ci.yml` e `.github/workflows/deploy-check.yml`) executa `ruff`, `pytest`, `pip-audit`, verificação de contraste WCAG (`scripts/check_contrast.py`), checagem de sintaxe JavaScript, build Docker e smoke test do contêiner em execução.
+- **Entrega contínua e qualidade automatizada:** o pipeline no GitHub Actions (`.github/workflows/ci.yml` e `.github/workflows/deploy-check.yml`) executa `ruff`, `pytest`, `pip-audit`, verificação de contraste WCAG (`scripts/check_contrast.py`), checagem de sintaxe JavaScript, validação do `docker-compose.yml`, build Docker e smoke test do contêiner em execução.
 
 ## Publicação
 
-Consulte o [guia de implantação](DEPLOY.md) para o fluxo passo a passo no **Google Cloud Run** (com Artifact Registry e Secret Manager para `GEMINI_API_KEY`) ou na **Render** via Blueprint (`render.yaml`).
+Consulte o [guia de implantação](DEPLOY.md) para o fluxo passo a passo no **Google Cloud Run** (com Artifact Registry, Cloud Build e Secret Manager para `GEMINI_API_KEY`).
 
 ## Variáveis de ambiente
 
@@ -78,7 +76,7 @@ Consulte o [guia de implantação](DEPLOY.md) para o fluxo passo a passo no **Go
 | `GEMINI_MODEL` | Nome do modelo principal usado nas análises do Google Gemini. | `gemini-3.5-flash-lite` |
 | `GEMINI_FALLBACK_MODELS` | Lista separada por vírgula de modelos secundários tentados automaticamente em caso de erro ou indisponibilidade do modelo principal. | `gemini-3.6-flash,gemini-3.8-flash` |
 | `TRUST_PROXY` | Permite usar `X-Forwarded-For` para identificar o IP quando a aplicação está atrás de proxy confiável. | `false` |
-| `TRUSTED_PROXY_HOPS` | Saltos confiáveis contados a partir do fim de `X-Forwarded-For`, quando `TRUST_PROXY=true` (`1` no Cloud Run; `3` na Render). | `1` |
+| `TRUSTED_PROXY_HOPS` | Saltos confiáveis contados a partir do fim de `X-Forwarded-For`, quando `TRUST_PROXY=true` (`1` no Google Cloud Run). | `1` |
 | `RATE_LIMIT_WINDOW_SECONDS` | Duração da janela do limite de consultas, em segundos. | `60` |
 | `MAX_REQUESTS_PER_WINDOW` | Número máximo de consultas por IP durante a janela. | `10` |
 | `GLOBAL_MAX_REQUESTS_PER_WINDOW` | Número máximo global de consultas durante a janela, somando todos os IPs. | `60` |
@@ -124,9 +122,8 @@ O roteiro de verificação manual da interface está em [`tests/frontend_smoke.m
 │       ├── styles.css
 │       ├── theme-init.js
 │       └── img/
-│           ├── heroes/          # Renders WebP dos heróis e fallbacks SVG
-│           │   └── LEIAME.md    # Orientações para substituição das imagens
-│           └── hq/LEIAME.md     # Orientações para imagens opcionais
+│           └── heroes/          # Renders WebP dos heróis
+│               └── LEIAME.md    # Orientações para substituição das imagens
 ├── scripts/
 │   └── check_contrast.py
 ├── tests/
@@ -144,7 +141,6 @@ O roteiro de verificação manual da interface está em [`tests/frontend_smoke.m
 ├── LICENSE
 ├── pyproject.toml
 ├── README.md
-├── render.yaml
 ├── requirements-dev.txt
 ├── requirements.txt
 └── SECURITY.md
