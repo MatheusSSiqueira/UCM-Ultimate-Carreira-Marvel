@@ -1,119 +1,93 @@
 # Implantação do UCM - Ultimate Carreira Marvel
 
-Este guia documenta a implantação do **UCM - Ultimate Carreira Marvel** em produção utilizando a mesma imagem Docker multi-stage validada no CI (artefato único e imutável). A plataforma principal recomendada é o **Google Cloud Run** com **Artifact Registry** e **Google Cloud Secret Manager**.
+Este guia documenta duas trilhas complementares para publicar e operar o **UCM - Ultimate Carreira Marvel**:
 
-## Publicação no Google Cloud Run (recomendado)
+1. **Vercel (recomendado para publicação gratuita imediata, sem cartão de crédito e 100% pelo navegador):** utiliza o runtime Python 3.12 nativo da Vercel conectado diretamente ao GitHub.
+2. **Contêiner Docker (portabilidade Cloud e execução reprodutível):** utiliza o [`Dockerfile`](Dockerfile) multi-stage e o [`docker-compose.yml`](docker-compose.yml) validados no CI para execução local e provedores de contêineres (Google Cloud Run, Fly.io e Azure Container Apps).
 
-O Google Cloud Run executa o contêiner sob demanda com HTTPS gerenciado, sem telas intersticiais da plataforma, escala automática até zero instâncias e camada gratuita mensal. O [`Dockerfile`](Dockerfile) respeita dinamicamente a variável `PORT` injetada pelo Cloud Run (`8080` por padrão) e executa o processo com usuário não-root (`appuser`).
+---
+
+## Opção 1: Publicar na Vercel (sem cartão e 100% pelo navegador)
+
+O plano **Hobby** da [Vercel](https://vercel.com/) é gratuito para projetos pessoais e de portfólio, não exige cadastro de cartão de crédito, não exibe tela intersticial de espera e não exige instalar nenhum programa no computador.
+
+A Vercel detecta automaticamente a aplicação FastAPI em `app/main.py` (Python 3.12), utiliza as dependências declaradas em [`pyproject.toml`](pyproject.toml) / [`requirements.txt`](requirements.txt) e aplica as configurações de função definidas em [`vercel.json`](vercel.json).
 
 ### Pré-requisitos
 
-- Conta no [Google Cloud](https://cloud.google.com/) com um projeto ativo e faturamento habilitado.
-- [Google Cloud CLI (`gcloud`)](https://cloud.google.com/sdk/docs/install) instalado e autenticado (`gcloud auth login`).
-- Chave de API opcional gerada no [Google AI Studio](https://aistudio.google.com/apikey). Sem a chave, a aplicação opera automaticamente no modo determinístico por regras.
+- Conta gratuita na [Vercel](https://vercel.com/) conectada à sua conta do GitHub.
+- Chave de API opcional gerada no [Google AI Studio](https://aistudio.google.com/apikey). Sem a chave, a aplicação funciona normalmente no modo determinístico por regras.
 
-### 1. Definir variáveis de sessão
+### Passo a passo pelo navegador
 
-Ajuste `PROJECT_ID` e `REGION` conforme o seu ambiente. A região `us-central1` participa do nível Tier 1 (elegível à camada gratuita do Cloud Run); para menor latência no Brasil, utilize `southamerica-east1`.
+1. Acesse https://vercel.com/new com sua conta do GitHub conectada.
+2. Localize o repositório `MatheusSSiqueira/UCM-Ultimate-Carreira-Marvel` e clique em **Import**.
+3. Confirme que o **Framework Preset** detectado é **FastAPI** (ou mantenha a detecção automática de `app/main.py`) e deixe o **Root Directory** na raiz (`.`).
+4. Expanda a seção **Environment Variables** e cadastre as variáveis abaixo (todas aplicadas ao ambiente **Production**):
 
-```bash
-export PROJECT_ID="seu-projeto-gcp"
-export REGION="us-central1"
-export SERVICE_NAME="ucm-ultimate-carreira-marvel"
-export REPO_NAME="ucm-containers"
-export IMAGE_TAG="v2.2.0"
-export IMAGE_URI="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO_NAME}/${SERVICE_NAME}:${IMAGE_TAG}"
-export RUNTIME_SA_NAME="ucm-cloudrun-runtime"
-export RUNTIME_SA_EMAIL="${RUNTIME_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+   | Variável | Valor recomendado | Observação |
+   | --- | --- | --- |
+   | `ENV` | `production` | Ativa HSTS e desativa `/api/docs`, `/api/redoc` e `/api/openapi.json` |
+   | `TRUST_PROXY` | `true` | Permite ler o IP real do cliente a partir de `X-Forwarded-For` |
+   | `TRUSTED_PROXY_HOPS` | `1` | Saltos confiáveis no cabeçalho `X-Forwarded-For` da Vercel |
+   | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Modelo principal do Google Gemini |
+   | `GEMINI_FALLBACK_MODELS` | `gemini-3.6-flash,gemini-3.8-flash` | Fallback automático entre modelos |
+   | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Janela do limite de consultas (em segundos) |
+   | `MAX_REQUESTS_PER_WINDOW` | `10` | Limite por IP na janela |
+   | `GLOBAL_MAX_REQUESTS_PER_WINDOW` | `60` | Limite global por instância na janela |
+   | `GEMINI_API_KEY` | *(sua chave do Google AI Studio)* | Opcional; mantenha fora do repositório |
 
-gcloud config set project "${PROJECT_ID}"
-```
+5. Clique em **Deploy**. Ao concluir o build, a Vercel exibirá a URL pública HTTPS (`https://<nome-do-projeto>.vercel.app`).
+6. A partir desse momento:
+   - Cada merge na branch `main` dispara automaticamente um novo deploy de produção.
+   - Cada pull request aberto gera automaticamente uma URL de pré-visualização (*Preview Deployment*).
+7. Atualize a URL pública no campo **About > Website** do repositório no GitHub e no [`README.md`](README.md).
 
-### 2. Habilitar APIs necessárias
+### Operação na Vercel (sem terminal)
 
-```bash
-gcloud services enable \
-  run.googleapis.com \
-  artifactregistry.googleapis.com \
-  cloudbuild.googleapis.com \
-  secretmanager.googleapis.com
-```
+- **Rotação da chave `GEMINI_API_KEY`:** gere uma nova chave no Google AI Studio, atualize o valor em **Settings > Environment Variables** na Vercel e clique em **Redeploy** no último deploy em **Deployments**. Em seguida, revogue a chave antiga no provedor.
+- **Rollback instantâneo:** em **Deployments**, abra o menu do deploy anterior estável e selecione **Instant Rollback**.
+- **Observações técnicas da execução serverless:** a Vercel executa a aplicação no runtime Python 3.12 nativo (**Vercel Functions**) e **não** executa o `Dockerfile` em produção. Além disso, os contadores de rate limit em memória são mantidos por instância efêmera da função (não compartilhados entre instâncias concorrentes).
 
-### 3. Criar repositório de imagens e conta de serviço de menor privilégio
+---
 
-```bash
-gcloud artifacts repositories create "${REPO_NAME}" \
-  --repository-format=docker \
-  --location="${REGION}" \
-  --description="Imagens Docker do UCM - Ultimate Carreira Marvel"
+## Opção 2: Portabilidade em Contêiner Docker (execução reprodutível e nuvem)
 
-gcloud iam service-accounts create "${RUNTIME_SA_NAME}" \
-  --display-name="Conta de execução Cloud Run - UCM"
-```
+Para ambientes locais padronizados ou provedores de contêineres em nuvem, o projeto mantém um artefato único e imutável definido pelo [`Dockerfile`](Dockerfile) multi-stage:
 
-### 4. Armazenar `GEMINI_API_KEY` no Secret Manager (opcional)
+- **Estágio `builder` (`python:3.12-slim`):** cria o ambiente virtual isolado `/opt/venv`, atualiza o `pip`, instala as dependências fixadas de [`requirements.txt`](requirements.txt) e remove o `pip` ao final.
+- **Estágio `runtime` (`python:3.12-slim`):** copia somente `/opt/venv` e `app/`, executa como usuário de sistema não-root (`appuser`), expõe a porta dinâmica configurada por `PORT` (padrão `8000`) e configura `HEALTHCHECK` HTTP em `/api/v1/health`.
 
-Para ativar as análises assistidas por IA sem gravar credenciais em arquivos versionados nem expô-las em texto plano nos comandos de deploy, armazene a chave no **Secret Manager** e conceda acesso de leitura somente à conta de serviço de execução:
+### Execução local reprodutível (Docker Compose)
 
 ```bash
-printf '%s' "SUA_CHAVE_DO_GOOGLE_AI_STUDIO" | \
-  gcloud secrets create gemini-api-key \
-    --data-file=- \
-    --replication-policy="automatic"
-
-gcloud secrets add-iam-policy-binding gemini-api-key \
-  --member="serviceAccount:${RUNTIME_SA_EMAIL}" \
-  --role="roles/secretmanager.secretAccessor"
+cp .env.example .env   # opcional; sem .env usa modo determinístico por regras
+docker compose up --build
 ```
 
-Se preferir operar inicialmente sem chave de IA (modo por regras), pule esta etapa e omita a flag `--set-secrets` no comando de deploy abaixo.
-
-### 5. Construir e publicar a imagem imutável no Artifact Registry
-
-O comando abaixo compila o [`Dockerfile`](Dockerfile) multi-stage no Cloud Build e registra a imagem versionada no Artifact Registry:
+Verifique a saúde do contêiner em execução:
 
 ```bash
-gcloud builds submit --tag "${IMAGE_URI}" .
+docker compose ps
+curl --fail --silent http://127.0.0.1:8000/api/v1/health
 ```
 
-### 6. Implantar no Google Cloud Run
+### Implantação em provedores de contêineres (contas com faturamento ativo)
 
-Como `GEMINI_FALLBACK_MODELS` contém vírgulas, o comando utiliza o delimitador customizado `^;^` em `--set-env-vars` (sintaxe oficial de escape do `gcloud`). O Cloud Run acrescenta o endereço do cliente ao cabeçalho `X-Forwarded-For` no Google Front End; portanto, `TRUST_PROXY=true` e `TRUSTED_PROXY_HOPS=1` identificam corretamente o IP para o limite de consultas.
+O mesmo [`Dockerfile`](Dockerfile) validado no CI (`docker-build` em `.github/workflows/ci.yml` e smoke test em `.github/workflows/deploy-check.yml`) é compatível com provedores de contêineres gerenciados:
 
-```bash
-gcloud run deploy "${SERVICE_NAME}" \
-  --image "${IMAGE_URI}" \
-  --region "${REGION}" \
-  --service-account "${RUNTIME_SA_EMAIL}" \
-  --allow-unauthenticated \
-  --port 8080 \
-  --cpu 1 \
-  --memory 512Mi \
-  --min-instances 0 \
-  --max-instances 3 \
-  --set-env-vars "^;^ENV=production;TRUST_PROXY=true;TRUSTED_PROXY_HOPS=1;GEMINI_MODEL=gemini-3.5-flash-lite;GEMINI_FALLBACK_MODELS=gemini-3.6-flash,gemini-3.8-flash;RATE_LIMIT_WINDOW_SECONDS=60;MAX_REQUESTS_PER_WINDOW=10;GLOBAL_MAX_REQUESTS_PER_WINDOW=60" \
-  --set-secrets "GEMINI_API_KEY=gemini-api-key:latest"
-```
+- **Google Cloud Run (via console web ou Cloud Shell no navegador):** requer projeto GCP com conta de faturamento vinculada. No [Google Cloud Console](https://console.cloud.google.com/), armazene `GEMINI_API_KEY` no **Secret Manager**, crie um serviço no **Cloud Run** conectado ao repositório GitHub (branch `^main$`, build via `/Dockerfile`), defina a porta `8080`, `ENV=production`, `TRUST_PROXY=true`, `TRUSTED_PROXY_HOPS=1`, referencie o segredo em `GEMINI_API_KEY` e configure sondas HTTP de integridade em `/api/v1/health`.
+- **Fly.io:** construa e publique a imagem Docker, configure `PORT` para a porta de escuta do processo, defina o health check HTTP em `/api/v1/health` e cadastre `GEMINI_API_KEY` via segredos da plataforma (`fly secrets set`).
+- **Azure Container Apps:** implante a imagem a partir de um registro de contêineres, configure a porta conforme `PORT`, defina sondas HTTP de inicialização/liveness em `/api/v1/health` e referencie `GEMINI_API_KEY` a partir de segredo do Container Apps ou Azure Key Vault.
 
-Ao final da execução, o `gcloud` retorna a URL pública HTTPS do serviço (`https://<servico>-<hash>.<regiao>.run.app`). Atualize o link da aplicação no [`README.md`](README.md) quando a publicação estiver confirmada.
-
-### 7. Verificar healthcheck e sondas HTTP
-
-Confirme o endpoint de saúde da aplicação após a implantação:
-
-```bash
-SERVICE_URL="$(gcloud run services describe "${SERVICE_NAME}" --region "${REGION}" --format='value(status.url)')"
-curl --fail --silent "${SERVICE_URL}/api/v1/health"
-```
-
-A resposta esperada retorna `status: "healthy"`, `persistence: "stateless"`, `ai_enabled`, `ai_model` e `ai_fallback_models`. Caso deseje configurar sondas HTTP dedicadas (*startup* e *liveness probes*) apontando explicitamente para `/api/v1/health` na porta `8080`, habilite-as no console do Cloud Run (aba **Contêineres > Verificações de integridade**) ou via manifesto YAML com `gcloud run services replace`.
+---
 
 ## Checklist pós-deploy
 
-Substitua `<URL_DO_SERVICO>` pela URL pública obtida após o deploy:
+Substitua `<URL_DO_SERVICO>` pela URL pública obtida após a publicação:
 
 - [ ] Abrir `<URL_DO_SERVICO>/` e confirmar que os recursos da interface carregam corretamente nos temas Claro e Escuro.
-- [ ] Consultar `<URL_DO_SERVICO>/api/v1/health` e confirmar `status: "healthy"`, `persistence: "stateless"` e `ai_enabled` conforme esperado.
+- [ ] Consultar `<URL_DO_SERVICO>/api/v1/health` e confirmar `status: "healthy"`, `persistence: "stateless"`, `ai_enabled`, `ai_model` e `ai_fallback_models`.
 - [ ] Enviar um diagnóstico e confirmar que a resposta apresenta o perfil de herói, orientação de carreira e próximo passo prático.
 - [ ] Conferir os cabeçalhos de segurança:
 
@@ -121,41 +95,10 @@ Substitua `<URL_DO_SERVICO>` pela URL pública obtida após o deploy:
   curl -I <URL_DO_SERVICO>/
   ```
 
-  Em produção (`ENV=production`), a resposta deve incluir `Strict-Transport-Security: max-age=31536000`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy` restritiva e `Content-Security-Policy`. A documentação interativa (`/api/docs`) deve ficar desabilitada em produção.
+  Em produção (`ENV=production`), a resposta deve incluir `Strict-Transport-Security: max-age=31536000`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy` restritiva e `Content-Security-Policy`. A documentação interativa (`/api/docs`) deve retornar `404` em produção.
 - [ ] Confirmar que a URL usa HTTPS e que conexões HTTP são redirecionadas para HTTPS pela plataforma.
-- [ ] Fazer 11 requisições válidas a `/api/v1/match` dentro de 60 segundos, usando o mesmo IP, e confirmar que a última recebe `429` com mensagem em português indicando o limite de consultas.
-- [ ] Consultar os logs da aplicação no **Cloud Logging** e confirmar que não contêm os dados pessoais digitados no diagnóstico nem a chave da API.
+- [ ] Consultar os logs da plataforma e confirmar que não contêm os dados pessoais digitados no diagnóstico nem a chave da API.
 
-## Operação, rotação de segredos e rollback
+## Fluxo de branches e CI/CD
 
-- **Rotação da chave no Secret Manager (Cloud Run):** gere uma chave substituta no Google AI Studio, adicione uma nova versão ao segredo e publique uma nova revisão do serviço para recarregar o valor; em seguida, desative ou destrua a versão anterior e revogue a chave antiga no provedor:
-
-  ```bash
-  printf '%s' "NOVA_CHAVE_DO_GOOGLE_AI_STUDIO" | \
-    gcloud secrets versions add gemini-api-key --data-file=-
-
-  gcloud run services update "${SERVICE_NAME}" \
-    --region "${REGION}" \
-    --update-secrets "GEMINI_API_KEY=gemini-api-key:latest"
-  ```
-
-- **Rollback no Cloud Run:** liste as revisões imutáveis do serviço e redirecione 100% do tráfego para a última revisão estável:
-
-  ```bash
-  gcloud run revisions list --service "${SERVICE_NAME}" --region "${REGION}"
-
-  gcloud run services update-traffic "${SERVICE_NAME}" \
-    --region "${REGION}" \
-    --to-revisions "<NOME_DA_REVISAO_ESTAVEL>=100"
-  ```
-
-- **Escala a zero e cold start:** com `--min-instances 0`, o Cloud Run encerra instâncias ociosas para manter o custo próximo de zero; a primeira requisição após inatividade sofre um breve tempo de inicialização enquanto o contêiner enxuto sobe.
-- **Rate limit:** os limites por IP e global são mantidos em memória por instância. Reiniciar ou escalar horizontalmente o serviço reinicia ou isola os contadores por réplica; não substitui uma proteção distribuída de borda (como Cloud Armor ou Redis).
-- **Fluxo de branches e CI:** trabalhe em `Developer`, abra um pull request para `main` e faça merge somente após o CI (`ci.yml`) passar integralmente. Após o merge em `main`, o workflow `deploy-check.yml` executa o build Docker e o smoke test automatizado do contêiner.
-
-## Outras plataformas compatíveis com Docker
-
-O [`Dockerfile`](Dockerfile) multi-stage escuta a porta definida em `PORT` e expõe `/api/v1/health`, permitindo implantação em qualquer provedor de contêineres:
-
-- **Fly.io:** construa e publique a imagem Docker; configure `PORT` para a porta de escuta do processo e um health check HTTP em `/api/v1/health`. Cadastre `GEMINI_API_KEY` como segredo com `fly secrets set`, nunca em arquivo versionado.
-- **Azure Container Apps:** implante a imagem e configure a porta de destino conforme `PORT`; defina sondas HTTP de inicialização e liveness em `/api/v1/health`. Armazene a chave em um segredo do Container Apps ou no Azure Key Vault e referencie-a em `GEMINI_API_KEY`.
+Trabalhe sempre na branch `Developer`, abra um pull request para `main` e faça merge somente após todas as verificações do CI (`.github/workflows/ci.yml`) passarem (`ruff`, `pytest`, `pip-audit`, verificação de contraste WCAG, sintaxe JS/JSON, `docker compose config` e `docker build`). Após o merge em `main`, o workflow `.github/workflows/deploy-check.yml` executa o smoke test completo da imagem Docker (usuário não-root, `HEALTHCHECK`, rate limit `429` e simulação de produção em porta dinâmica `PORT=8080`).

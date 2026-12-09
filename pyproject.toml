@@ -1,9 +1,16 @@
 [project]
 name = "ucm-ultimate-carreira-marvel"
-version = "2.2.0"
+version = "2.2.1"
 description = "Teste vocacional de empregabilidade e competências técnicas conectado aos heróis da Marvel."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.165.2",
+    "uvicorn[standard]==0.56.0",
+    "google-genai==3.8.0",
+    "pydantic==2.14.4",
+    "python-dotenv==1.2.4",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
