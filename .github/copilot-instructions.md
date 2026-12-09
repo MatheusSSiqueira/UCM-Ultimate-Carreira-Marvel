@@ -17,7 +17,7 @@ Regras fixas:
 - Imagens dos heróis em app/static/img/heroes devem suportar arquivos aprovados pelo autor em
   .webp, .png, .jpg/.jpeg ou .svg sem filtros destrutivos de cor no tema escuro.
 - Não adicionar dependências sem necessidade; fixar versões em requirements.txt.
-- Alterações pequenas e revisáveis; após cada tarefa rodar: ruff check app tests && pytest -q.
+- Alterações pequenas e revisáveis; após cada tarefa rodar: ruff check app tests scripts && python scripts/check_contrast.py && pytest -q.
 - Não mencionar dados biográficos ou situação pessoal do autor em nenhum arquivo. O projeto é
   apresentado como projeto pessoal de portfólio.
 - Não reescreva arquivos inteiros quando o pedido for de ajuste: edite só os trechos necessários.

@@ -3,7 +3,7 @@
   "functions": {
     "app/main.py": {
       "maxDuration": 30,
-      "excludeFiles": "{tests/**,scripts/**,.devcontainer/**,.github/**,*.md,Dockerfile,docker-compose.yml}"
+      "excludeFiles": "{tests/**,scripts/**,.github/**,*.md,Dockerfile,docker-compose.yml}"
     }
   }
 }
