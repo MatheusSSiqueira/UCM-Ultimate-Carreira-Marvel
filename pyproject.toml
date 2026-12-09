@@ -1,6 +1,6 @@
 [project]
 name = "ucm-ultimate-carreira-marvel"
-version = "2.2.1"
+version = "2.2.2"
 description = "Teste vocacional de empregabilidade e competências técnicas conectado aos heróis da Marvel."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"

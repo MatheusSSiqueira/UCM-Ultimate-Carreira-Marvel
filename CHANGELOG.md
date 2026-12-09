@@ -3,6 +3,18 @@
 Este arquivo registra as mudanças relevantes do UCM - Ultimate Carreira Marvel.
 O formato segue as convenções do Keep a Changelog e o versionamento semântico.
 
+## [2.2.2] - 2026-12-09
+
+### Alterado
+
+- `DEPLOY.md`, `README.md` e `.github/workflows/deploy-check.yml` simplificados para focar exclusivamente em **Vercel** e **Docker** genérico (removendo menções a Cloud Run, Fly.io e Azure).
+- `.gitignore`, `.github/copilot-instructions.md`, `.github/pull_request_template.md` e `vercel.json` atualizados (`.vercel/` ignorado e comandos de verificação sincronizados com o CI).
+
+### Removido
+
+- Pasta não utilizada `.devcontainer/` e arquivos `app/static/img/heroes/LEIAME.md`, `tests/__init__.py` e `tests/frontend_smoke.md`.
+- Helper legado `isRasterImageUrl()` e classe CSS redundante `.is-photo` em `app/static/app.js` e `app/static/styles.css`.
+
 ## [2.2.1] - 2026-12-09
 
 ### Adicionado

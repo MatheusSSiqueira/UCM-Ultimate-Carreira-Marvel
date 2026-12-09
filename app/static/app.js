@@ -288,15 +288,10 @@ async function requestHeroMatch(payload) {
   }
 }
 
-function isRasterImageUrl(url) {
-  return /\.(webp|png|jpe?g)$/i.test(url);
-}
-
 function applyHeroImage(imageEl, fallbackEl, imageUrl, heroName) {
   fallbackEl.textContent = heroName.slice(0, 1);
   fallbackEl.classList.add("hidden");
   imageEl.classList.remove("hidden");
-  imageEl.classList.toggle("is-photo", isRasterImageUrl(imageUrl));
   imageEl.alt = `Imagem representativa de ${heroName}`;
   imageEl.onerror = () => {
     imageEl.classList.add("hidden");

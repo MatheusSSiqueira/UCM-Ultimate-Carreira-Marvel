@@ -3,7 +3,7 @@
 Este guia documenta duas trilhas complementares para publicar e operar o **UCM - Ultimate Carreira Marvel**:
 
 1. **Vercel (recomendado para publicação gratuita imediata, sem cartão de crédito e 100% pelo navegador):** utiliza o runtime Python 3.12 nativo da Vercel conectado diretamente ao GitHub.
-2. **Contêiner Docker (portabilidade Cloud e execução reprodutível):** utiliza o [`Dockerfile`](Dockerfile) multi-stage e o [`docker-compose.yml`](docker-compose.yml) validados no CI para execução local e provedores de contêineres (Google Cloud Run, Fly.io e Azure Container Apps).
+2. **Contêiner Docker (execução reprodutível e portabilidade):** utiliza o [`Dockerfile`](Dockerfile) multi-stage e o [`docker-compose.yml`](docker-compose.yml) validados no CI para execução local e qualquer provedor compatível com imagens Docker.
 
 ---
 
@@ -51,9 +51,9 @@ A Vercel detecta automaticamente a aplicação FastAPI em `app/main.py` (Python 
 
 ---
 
-## Opção 2: Portabilidade em Contêiner Docker (execução reprodutível e nuvem)
+## Opção 2: Contêiner Docker (execução reprodutível e portabilidade)
 
-Para ambientes locais padronizados ou provedores de contêineres em nuvem, o projeto mantém um artefato único e imutável definido pelo [`Dockerfile`](Dockerfile) multi-stage:
+Para ambientes locais padronizados ou qualquer provedor compatível com contêineres OCI/Docker, o projeto mantém um artefato único e imutável definido pelo [`Dockerfile`](Dockerfile) multi-stage:
 
 - **Estágio `builder` (`python:3.12-slim`):** cria o ambiente virtual isolado `/opt/venv`, atualiza o `pip`, instala as dependências fixadas de [`requirements.txt`](requirements.txt) e remove o `pip` ao final.
 - **Estágio `runtime` (`python:3.12-slim`):** copia somente `/opt/venv` e `app/`, executa como usuário de sistema não-root (`appuser`), expõe a porta dinâmica configurada por `PORT` (padrão `8000`) e configura `HEALTHCHECK` HTTP em `/api/v1/health`.
@@ -72,13 +72,13 @@ docker compose ps
 curl --fail --silent http://127.0.0.1:8000/api/v1/health
 ```
 
-### Implantação em provedores de contêineres (contas com faturamento ativo)
+### Requisitos para qualquer provedor de contêineres Docker
 
-O mesmo [`Dockerfile`](Dockerfile) validado no CI (`docker-build` em `.github/workflows/ci.yml` e smoke test em `.github/workflows/deploy-check.yml`) é compatível com provedores de contêineres gerenciados:
+Ao publicar a imagem gerada pelo [`Dockerfile`](Dockerfile) em qualquer plataforma de contêineres:
 
-- **Google Cloud Run (via console web ou Cloud Shell no navegador):** requer projeto GCP com conta de faturamento vinculada. No [Google Cloud Console](https://console.cloud.google.com/), armazene `GEMINI_API_KEY` no **Secret Manager**, crie um serviço no **Cloud Run** conectado ao repositório GitHub (branch `^main$`, build via `/Dockerfile`), defina a porta `8080`, `ENV=production`, `TRUST_PROXY=true`, `TRUSTED_PROXY_HOPS=1`, referencie o segredo em `GEMINI_API_KEY` e configure sondas HTTP de integridade em `/api/v1/health`.
-- **Fly.io:** construa e publique a imagem Docker, configure `PORT` para a porta de escuta do processo, defina o health check HTTP em `/api/v1/health` e cadastre `GEMINI_API_KEY` via segredos da plataforma (`fly secrets set`).
-- **Azure Container Apps:** implante a imagem a partir de um registro de contêineres, configure a porta conforme `PORT`, defina sondas HTTP de inicialização/liveness em `/api/v1/health` e referencie `GEMINI_API_KEY` a partir de segredo do Container Apps ou Azure Key Vault.
+- **Porta de escuta:** defina a variável `PORT` (o processo Uvicorn e o `HEALTHCHECK` leem `PORT` dinamicamente).
+- **Verificação de integridade:** configure sondas HTTP (*healthcheck* / *liveness* / *readiness*) apontando para `/api/v1/health`.
+- **Variáveis e segredos:** informe `ENV=production`, ajuste `TRUST_PROXY` e `TRUSTED_PROXY_HOPS` conforme o proxy reverso da plataforma e injete `GEMINI_API_KEY` sempre pelo gerenciador de segredos do provedor (nunca em arquivo versionado).
 
 ---
 

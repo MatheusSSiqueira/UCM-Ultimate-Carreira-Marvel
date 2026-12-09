@@ -58,9 +58,9 @@ Em ambas as opções, a aplicação fica disponível em `http://127.0.0.1:8000`.
 ## Arquitetura Cloud, Containerização e DevOps
 
 - **Dockerfile multi-stage otimizado:** o [`Dockerfile`](Dockerfile) separa o estágio `builder` (instalação de dependências em ambiente virtual isolado `/opt/venv` com atualização e remoção do `pip`) do estágio `runtime` (`python:3.12-slim` enxuto contendo apenas `/opt/venv` e `app/`), executando com usuário não-root (`appuser`), `HEALTHCHECK` nativo e suporte à porta dinâmica via `PORT`.
-- **Fluxo de execução reprodutível:** o [`docker-compose.yml`](docker-compose.yml) padroniza o build e a execução em contêiner com validação contínua de saúde e carregamento opcional de `.env`; o [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json) fornece ambiente pronto em Python 3.12 (Debian Bookworm) com Ruff integrado.
-- **Variáveis de ambiente e gestão de segredos:** todas as chaves esperadas estão documentadas em [`.env.example`](.env.example); nenhuma credencial é versionada no repositório (`.env` é ignorado por Git e Docker; em produção utilizam-se as **Environment Variables** do painel da Vercel ou cofres de segredos em provedores de contêineres).
-- **Healthcheck (`/api/v1/health`):** contrato tipado (`HealthResponse`) que expõe `status: "healthy"`, `persistence: "stateless"`, `ai_enabled`, `ai_model` e `ai_fallback_models`, usado por sondas de integridade locais e em nuvem.
+- **Fluxo de execução reprodutível:** o [`docker-compose.yml`](docker-compose.yml) padroniza o build e a execução em contêiner com validação contínua de saúde e carregamento opcional de `.env`, garantindo paridade entre desenvolvimento e produção.
+- **Variáveis de ambiente e gestão de segredos:** todas as chaves esperadas estão documentadas em [`.env.example`](.env.example); nenhuma credencial é versionada no repositório (`.env` é ignorado por Git e Docker; em produção utilizam-se as **Environment Variables** do painel da Vercel ou gerenciadores de segredos em provedores Docker).
+- **Healthcheck (`/api/v1/health`):** contrato tipado (`HealthResponse`) que expõe `status: "healthy"`, `persistence: "stateless"`, `ai_enabled`, `ai_model` e `ai_fallback_models`, usado por sondas de integridade locais e em produção.
 - **Testes automatizados e CI/CD:** os workflows do GitHub Actions (`.github/workflows/ci.yml` e `.github/workflows/deploy-check.yml`) executam `ruff`, `pytest`, `pip-audit`, verificação de contraste WCAG (`scripts/check_contrast.py`), sintaxe JS/JSON (`vercel.json`), validação do `docker-compose.yml`, build Docker e smoke test do contêiner (usuário não-root, `HEALTHCHECK`, rate limit e simulação de produção em `PORT=8080`).
 
 ## Publicação
@@ -68,7 +68,7 @@ Em ambas as opções, a aplicação fica disponível em `http://127.0.0.1:8000`.
 Consulte o [guia de implantação](DEPLOY.md) para escolher a trilha adequada:
 
 - **Vercel (recomendado para publicação gratuita sem cartão e 100% pelo navegador):** importa o repositório direto do GitHub usando o runtime Python 3.12 nativo e [`vercel.json`](vercel.json), sem exigir instalação local nem faturamento.
-- **Provedores de contêineres Docker:** fluxo portável com o mesmo [`Dockerfile`](Dockerfile) multi-stage validado no CI (Google Cloud Run, Fly.io e Azure Container Apps, para contas com faturamento ativo).
+- **Contêiner Docker (portabilidade):** fluxo padronizado com o mesmo [`Dockerfile`](Dockerfile) multi-stage e [`docker-compose.yml`](docker-compose.yml) validados no CI, compatível com qualquer provedor de contêineres.
 
 ## Variáveis de ambiente
 
@@ -79,7 +79,7 @@ Consulte o [guia de implantação](DEPLOY.md) para escolher a trilha adequada:
 | `GEMINI_MODEL` | Nome do modelo principal usado nas análises do Google Gemini. | `gemini-3.5-flash-lite` |
 | `GEMINI_FALLBACK_MODELS` | Lista separada por vírgula de modelos secundários tentados automaticamente em caso de erro ou indisponibilidade do modelo principal. | `gemini-3.6-flash,gemini-3.8-flash` |
 | `TRUST_PROXY` | Permite usar `X-Forwarded-For` para identificar o IP quando a aplicação está atrás de proxy confiável. | `false` |
-| `TRUSTED_PROXY_HOPS` | Saltos confiáveis contados a partir do fim de `X-Forwarded-For`, quando `TRUST_PROXY=true` (`1` na Vercel e no Google Cloud Run). | `1` |
+| `TRUSTED_PROXY_HOPS` | Saltos confiáveis contados a partir do fim de `X-Forwarded-For`, quando `TRUST_PROXY=true` (`1` na Vercel). | `1` |
 | `RATE_LIMIT_WINDOW_SECONDS` | Duração da janela do limite de consultas, em segundos. | `60` |
 | `MAX_REQUESTS_PER_WINDOW` | Número máximo de consultas por IP durante a janela. | `10` |
 | `GLOBAL_MAX_REQUESTS_PER_WINDOW` | Número máximo global de consultas durante a janela, somando todos os IPs. | `60` |
@@ -99,14 +99,12 @@ Para auditar vulnerabilidades conhecidas nas dependências Python:
 pip-audit -r requirements-dev.txt
 ```
 
-O roteiro de verificação manual da interface está em [`tests/frontend_smoke.md`](tests/frontend_smoke.md). A integração contínua também executa verificações de sintaxe JS/JSON, contraste WCAG, auditoria de dependências (`pip-audit`), testes automatizados (`pytest`), análise estática (`ruff`), build Docker e smoke test do contêiner.
+A integração contínua executa verificações de sintaxe JS/JSON (`vercel.json`), contraste WCAG, auditoria de dependências (`pip-audit`), testes automatizados (`pytest`), análise estática (`ruff`), validação do `docker-compose.yml`, build Docker e smoke test do contêiner.
 
 ## Estrutura de diretórios
 
 ```text
 .
-├── .devcontainer/
-│   └── devcontainer.json
 ├── .github/
 │   ├── copilot-instructions.md
 │   ├── dependabot.yml
@@ -126,12 +124,9 @@ O roteiro de verificação manual da interface está em [`tests/frontend_smoke.m
 │       ├── theme-init.js
 │       └── img/
 │           └── heroes/          # Renders WebP dos heróis
-│               └── LEIAME.md    # Orientações para substituição das imagens
 ├── scripts/
 │   └── check_contrast.py
 ├── tests/
-│   ├── __init__.py
-│   ├── frontend_smoke.md
 │   └── test_main.py
 ├── .dockerignore
 ├── .env.example

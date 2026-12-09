@@ -70,15 +70,15 @@ jobs:
             fi
           done
 
-          # Valida compatibilidade com porta dinâmica do Google Cloud Run (PORT=8080) e ENV=production
-          cloudrun_id="$(docker run -d \
+          # Valida compatibilidade com porta dinâmica (PORT=8080) e modo ENV=production
+          prod_container_id="$(docker run -d \
             -e PORT=8080 \
             -e ENV=production \
             -e TRUST_PROXY=true \
             -e TRUSTED_PROXY_HOPS=1 \
             -p 18080:8080 \
             ucm-smoke-test)"
-          trap 'docker rm -f "$container_id" "$cloudrun_id" >/dev/null 2>&1 || true' EXIT
+          trap 'docker rm -f "$container_id" "$prod_container_id" >/dev/null 2>&1 || true' EXIT
 
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:18080/api/v1/health >/dev/null; then

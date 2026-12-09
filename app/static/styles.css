@@ -626,11 +626,6 @@ summary:focus-visible {
 .result-emblem-frame img {
   width: 100%;
   height: 100%;
-  padding: 0.6rem;
-  object-fit: contain;
-}
-
-.result-emblem-frame img.is-photo {
   padding: 0.35rem;
   object-fit: contain;
   object-position: center;
@@ -816,10 +811,6 @@ summary:focus-visible {
   width: 4.5rem;
   height: 4.5rem;
   border-radius: var(--radius-sm);
-  object-fit: contain;
-}
-
-.roster-item img.is-photo {
   object-fit: contain;
   object-position: center;
 }
