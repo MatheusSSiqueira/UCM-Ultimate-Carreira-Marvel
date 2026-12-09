@@ -81,10 +81,11 @@ jobs:
           test -s app/static/app.js
           grep -Fq "UCM - Ultimate Carreira Marvel" app/static/index.html
 
-      - name: Verificar sintaxe JavaScript
+      - name: Verificar sintaxe JavaScript e configuração Vercel
         run: |
           node --check app/static/app.js
           node --check app/static/theme-init.js
+          python -m json.tool vercel.json >/dev/null
 
       - name: Run Ruff Linter
         run: ruff check app/ tests/ scripts/

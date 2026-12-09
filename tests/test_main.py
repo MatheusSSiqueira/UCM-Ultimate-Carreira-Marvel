@@ -1,4 +1,7 @@
+import json
 import re
+import tomllib
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -461,3 +464,19 @@ def test_hero_assets_are_served(hero_key):
         mime in response.headers["content-type"]
         for mime in ("image/svg+xml", "image/webp", "image/png", "image/jpeg")
     )
+
+
+def test_project_manifests_and_vercel_config_are_synchronized():
+    repo_root = Path(__file__).resolve().parents[1]
+    pyproject = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
+    requirements = [
+        line.strip()
+        for line in (repo_root / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    vercel_config = json.loads((repo_root / "vercel.json").read_text(encoding="utf-8"))
+
+    assert pyproject["project"]["version"] == main.__version__
+    assert pyproject["project"]["dependencies"] == requirements
+    assert "app/main.py" in vercel_config["functions"]
+    assert vercel_config["functions"]["app/main.py"]["maxDuration"] == 30

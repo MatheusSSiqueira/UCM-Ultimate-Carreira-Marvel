@@ -3,6 +3,17 @@
 Este arquivo registra as mudanças relevantes do UCM - Ultimate Carreira Marvel.
 O formato segue as convenções do Keep a Changelog e o versionamento semântico.
 
+## [2.2.1] - 2026-12-09
+
+### Adicionado
+
+- Configuração `vercel.json` para deploy gratuito e 100% pelo navegador na **Vercel** (runtime Python 3.12 nativo detectando `app/main.py`, `maxDuration` de 30s e exclusão de arquivos de desenvolvimento/contêiner do pacote serverless).
+- Lista `dependencies` fixada em `pyproject.toml` sincronizada com `requirements.txt` e validação automatizada de `vercel.json` e sincronia de manifestos no CI e na suíte de testes.
+
+### Alterado
+
+- `DEPLOY.md` e `README.md` reorganizados em duas trilhas: publicação gratuita sem cartão na **Vercel** (100% pelo navegador) e portabilidade em contêiner **Docker** (`Dockerfile` multi-stage, `docker-compose.yml`, `HEALTHCHECK`, testes automatizados e provedores de contêineres).
+
 ## [2.2.0] - 2026-12-08
 
 ### Adicionado
