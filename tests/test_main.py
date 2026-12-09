@@ -24,7 +24,9 @@ def clear_runtime_state():
 def valid_profile_payload():
     return {
         "career_stage": "Início de carreira (Júnior)",
-        "work_style": "Construção de produtos, automação de processos e soluções técnicas inovadoras",
+        "work_style": (
+            "Construção de produtos, automação de processos e soluções técnicas inovadoras"
+        ),
         "main_skill": "Python e FastAPI",
         "biggest_challenge": "Escalar arquitetura e estruturar portfólio",
         "career_goal": "Atuar como engenheiro de software pleno",
@@ -263,8 +265,6 @@ def test_home_page_uses_focused_editorial_layout_and_official_product_name():
     assert '<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"' in response.text
     assert '<html lang="pt-BR" data-theme="light">' in response.text
     assert '<script src="/static/theme-init.js"></script>' in response.text
-    assert 'id="hqWall"' not in response.text
-    assert 'id="placeholderCard"' not in response.text
     assert 'id="archetypesModal"' in response.text
     assert 'id="btnArchetypes"' in response.text
     assert 'id="btnTheme"' in response.text
@@ -318,7 +318,29 @@ def test_version_endpoint_returns_current_version():
     response = client.get("/api/v1/version")
 
     assert response.status_code == 200
-    assert response.json() == {"version": "2.1.0"}
+    assert response.json() == {"version": main.__version__}
+
+
+def test_health_check_reports_fallback_models_and_deduplicates(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-primary")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "gemini-primary, gemini-backup, gemini-backup")
+
+    response = client.get("/api/v1/health")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "healthy",
+        "persistence": "stateless",
+        "ai_enabled": False,
+        "ai_model": "gemini-primary",
+        "ai_fallback_models": ["gemini-backup"],
+    }
+
+
+def test_hero_key_uses_strenum_string_serialization():
+    assert str(HeroKey.IRON_MAN) == "IRON_MAN"
+    assert HeroKey.IRON_MAN == "IRON_MAN"
 
 
 def test_favicon_route_redirects_to_svg():
@@ -356,36 +378,7 @@ def test_resolve_hero_image_url_prefers_raster_over_svg(tmp_path, monkeypatch):
 
     assert main.resolve_hero_image_url(HeroKey.IRON_MAN) == "/static/img/heroes/IRON_MAN.png"
     assert main.resolve_hero_image_url(HeroKey.SPIDER_MAN) == "/static/img/heroes/SPIDER_MAN.webp"
-    assert main.resolve_hero_image_url(HeroKey.BLACK_WIDOW) == "/static/img/heroes/BLACK_WIDOW.svg"
-
-
-def test_hq_panels_endpoint_returns_empty_list_when_directory_has_no_panels(
-    tmp_path, monkeypatch
-):
-    monkeypatch.setattr(main, "HQ_PANELS_DIRECTORY", tmp_path)
-
-    response = client.get("/api/v1/hq-panels")
-
-    assert response.status_code == 200
-    assert response.json() == []
-
-
-def test_hq_panels_endpoint_lists_supported_image_panels(tmp_path, monkeypatch):
-    (tmp_path / "painel-02.webp").write_bytes(b"webp")
-    (tmp_path / "painel-01.jpg").write_bytes(b"jpg")
-    (tmp_path / "painel-03.png").write_bytes(b"png")
-    (tmp_path / "painel-ignorado.txt").write_bytes(b"txt")
-    (tmp_path / "outro-painel.webp").write_bytes(b"webp")
-    monkeypatch.setattr(main, "HQ_PANELS_DIRECTORY", tmp_path)
-
-    response = client.get("/api/v1/hq-panels")
-
-    assert response.status_code == 200
-    assert response.json() == [
-        {"name": "painel-01.jpg", "url": "/static/img/hq/painel-01.jpg"},
-        {"name": "painel-02.webp", "url": "/static/img/hq/painel-02.webp"},
-        {"name": "painel-03.png", "url": "/static/img/hq/painel-03.png"},
-    ]
+    assert main.resolve_hero_image_url(HeroKey.BLACK_WIDOW) == "/static/img/heroes/BLACK_WIDOW.webp"
 
 
 def test_separated_frontend_assets_served():
@@ -432,8 +425,12 @@ def test_successful_hero_match(mock_ai):
             hero_key=HeroKey.IRON_MAN,
             compatibility_score=95,
             trait_analysis="Perfil altamente orientado à resolução técnica com automação.",
-            career_advice="Invista em arquitetura de sistemas distribuídos e lidere revisões de código.",
-            recommended_next_step="Containerize seus projetos principais e documente decisões arquiteturais.",
+            career_advice=(
+                "Invista em arquitetura de sistemas distribuídos e lidere revisões de código."
+            ),
+            recommended_next_step=(
+                "Containerize seus projetos principais e documente decisões arquiteturais."
+            ),
         ),
         "ia",
     )

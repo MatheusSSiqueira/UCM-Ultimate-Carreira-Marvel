@@ -44,13 +44,18 @@ jobs:
           heroes_response="$(curl --fail --silent http://127.0.0.1:8000/api/v1/heroes)"
           python -c 'import json, sys; assert len(json.loads(sys.argv[1])) == 6' "$heroes_response"
           version_response="$(curl --fail --silent http://127.0.0.1:8000/api/v1/version)"
-          python -c 'import json, sys; assert json.loads(sys.argv[1])["version"] == "2.0.0"' "$version_response"
+          python -c 'import json, sys; from app import __version__; assert json.loads(sys.argv[1])["version"] == __version__' "$version_response"
 
           match_response="$(curl --fail --silent \
             -H 'Content-Type: application/json' \
             -d '{"work_style":"Inovador autônomo","main_skill":"Python e FastAPI","biggest_challenge":"Escalar arquitetura","career_goal":"Engenheiro Sênior","lgpd_consent":true}' \
             http://127.0.0.1:8000/api/v1/match)"
           python -c 'import json, sys; assert json.loads(sys.argv[1])["analysis_source"] == "regras"' "$match_response"
+
+          # Garante execução como usuário não-root (appuser) e valida o comando do HEALTHCHECK
+          container_uid="$(docker exec "$container_id" id -u)"
+          test "$container_uid" != "0"
+          docker exec "$container_id" python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/api/v1/health' % os.environ.get('PORT', '8000'), timeout=3)"
 
           for request_number in $(seq 1 11); do
             status="$(curl --silent --output /dev/null --write-out '%{http_code}' \
@@ -64,3 +69,25 @@ jobs:
               test "$status" = "429"
             fi
           done
+
+          # Valida compatibilidade com porta dinâmica do Google Cloud Run (PORT=8080) e ENV=production
+          cloudrun_id="$(docker run -d \
+            -e PORT=8080 \
+            -e ENV=production \
+            -e TRUST_PROXY=true \
+            -e TRUSTED_PROXY_HOPS=1 \
+            -p 18080:8080 \
+            ucm-smoke-test)"
+          trap 'docker rm -f "$container_id" "$cloudrun_id" >/dev/null 2>&1 || true' EXIT
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18080/api/v1/health >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+
+          curl --fail --silent http://127.0.0.1:18080/api/v1/health >/dev/null
+          curl --silent -I http://127.0.0.1:18080/ | grep -qi "strict-transport-security: max-age=31536000"
+          docs_status="$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:18080/api/docs)"
+          test "$docs_status" = "404"

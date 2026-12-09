@@ -4,8 +4,6 @@
 
 Aplicação web voltada ao público jovem e a profissionais no LinkedIn que conecta um teste vocacional de empregabilidade e competências técnicas aos heróis da Marvel, entregando orientação prática de carreira. O projeto usa Python 3.12, FastAPI e Google Gemini, com interface estática editorial sem frameworks e sem CDN de scripts.
 
-[Abrir aplicação publicada](https://ucm-ultimate-carreira-marvel.onrender.com)
-
 ## Funcionalidades
 
 - Teste vocacional focado em empregabilidade: momento de carreira, estilo de atuação, competências técnicas, desafio atual e objetivo profissional.
@@ -16,6 +14,24 @@ Aplicação web voltada ao público jovem e a profissionais no LinkedIn que cone
 - Limites de consultas em memória por IP e globais para reduzir solicitações excessivas.
 
 ## Como executar localmente
+
+### Opção 1: Docker Compose (execução reprodutível)
+
+Requer Docker com o plugin Compose (`docker compose`). Opcionalmente, copie o arquivo de configuração para informar uma chave do Google Gemini (sem `.env`, a aplicação sobe normalmente no modo determinístico por regras):
+
+```bash
+cp .env.example .env
+```
+
+Suba a aplicação com um único comando:
+
+```bash
+docker compose up --build
+```
+
+O [`docker-compose.yml`](docker-compose.yml) compila o estágio `runtime` do [`Dockerfile`](Dockerfile) multi-stage, carrega `.env` automaticamente quando presente e monitora a saúde do contêiner em `/api/v1/health` (verificável via `docker compose ps`).
+
+### Opção 2: Ambiente virtual Python
 
 Requer Python 3.12. Na raiz do projeto, crie e ative um ambiente virtual e instale as dependências:
 
@@ -37,35 +53,50 @@ Edite `.env` se quiser configurar uma chave do Google Gemini. Sem uma chave vál
 uvicorn app.main:app --reload
 ```
 
-A aplicação fica disponível em `http://127.0.0.1:8000`. A documentação interativa da API fica em `http://127.0.0.1:8000/api/docs`; a verificação de saúde está em `/api/v1/health`.
+Em ambas as opções, a aplicação fica disponível em `http://127.0.0.1:8000`. A documentação interativa da API fica em `http://127.0.0.1:8000/api/docs` (desabilitada quando `ENV=production`); a verificação de saúde está em `/api/v1/health`.
+
+## Arquitetura Cloud, Containerização e DevOps
+
+- **Dockerfile multi-stage otimizado:** o [`Dockerfile`](Dockerfile) separa o estágio `builder` (instalação de dependências em ambiente virtual isolado `/opt/venv` com remoção do `pip`) do estágio `runtime` (`python:3.12-slim` enxuto contendo apenas `/opt/venv` e `app/`), executando com usuário não-root (`appuser`), `HEALTHCHECK` nativo e suporte à porta dinâmica via `PORT` — pronto para **Google Cloud Run** e outros provedores de contêineres.
+- **Execução local reprodutível:** o [`docker-compose.yml`](docker-compose.yml) padroniza o build e a execução em contêiner com validação contínua de saúde e carregamento opcional de `.env`.
+- **Variáveis de ambiente e gestão de segredos:** nenhuma credencial é versionada no repositório; em ambiente local utiliza-se `.env` (ignorado pelo Git e pelo Docker) e em produção no Google Cloud Run recomenda-se o **Google Cloud Secret Manager** para `GEMINI_API_KEY`.
+- **Healthcheck (`/api/v1/health`):** expõe o estado operacional da instância (`status: "healthy"`, `persistence: "stateless"`, `ai_enabled`, `ai_model` e `ai_fallback_models`), utilizado por sondas de integridade locais e em nuvem.
+- **Entrega contínua e qualidade automatizada:** o pipeline no GitHub Actions (`.github/workflows/ci.yml` e `.github/workflows/deploy-check.yml`) executa `ruff`, `pytest`, `pip-audit`, verificação de contraste WCAG (`scripts/check_contrast.py`), checagem de sintaxe JavaScript, validação do `docker-compose.yml`, build Docker e smoke test do contêiner em execução.
 
 ## Publicação
 
-Consulte o [guia de implantação](DEPLOY.md) para publicar o projeto na Render usando Docker e Blueprint (`render.yaml`).
+Consulte o [guia de implantação](DEPLOY.md) para o fluxo passo a passo no **Google Cloud Run** (com Artifact Registry, Cloud Build e Secret Manager para `GEMINI_API_KEY`).
 
 ## Variáveis de ambiente
 
 | Variável | Finalidade | Valor padrão |
 | --- | --- | --- |
+| `ENV` | Define o modo de execução. Quando `production`, habilita HSTS e desativa `/api/docs`, `/api/redoc` e `/api/openapi.json`. | Vazia (desenvolvimento) |
 | `GEMINI_API_KEY` | Chave para solicitar análises ao Google Gemini. Deixe vazia para usar o modo por regras. | Vazia no arquivo de exemplo |
 | `GEMINI_MODEL` | Nome do modelo principal usado nas análises do Google Gemini. | `gemini-3.5-flash-lite` |
 | `GEMINI_FALLBACK_MODELS` | Lista separada por vírgula de modelos secundários tentados automaticamente em caso de erro ou indisponibilidade do modelo principal. | `gemini-3.6-flash,gemini-3.8-flash` |
 | `TRUST_PROXY` | Permite usar `X-Forwarded-For` para identificar o IP quando a aplicação está atrás de proxy confiável. | `false` |
-| `TRUSTED_PROXY_HOPS` | Saltos confiáveis contados a partir do fim de `X-Forwarded-For`, quando `TRUST_PROXY=true`. | `1` |
+| `TRUSTED_PROXY_HOPS` | Saltos confiáveis contados a partir do fim de `X-Forwarded-For`, quando `TRUST_PROXY=true` (`1` no Google Cloud Run). | `1` |
 | `RATE_LIMIT_WINDOW_SECONDS` | Duração da janela do limite de consultas, em segundos. | `60` |
 | `MAX_REQUESTS_PER_WINDOW` | Número máximo de consultas por IP durante a janela. | `10` |
 | `GLOBAL_MAX_REQUESTS_PER_WINDOW` | Número máximo global de consultas durante a janela, somando todos os IPs. | `60` |
-| `PORT` | Porta usada pelo comando de inicialização do contêiner. | `8000` |
+| `PORT` | Porta usada pelo comando de inicialização e pelo healthcheck do contêiner. | `8000` |
 
 ## Testes e verificações
 
 Com as dependências de desenvolvimento instaladas, execute:
 
 ```bash
-ruff check app tests && python scripts/check_contrast.py && pytest -q
+ruff check app tests scripts && python scripts/check_contrast.py && pytest -q
 ```
 
-O roteiro de verificação manual da interface está em [`tests/frontend_smoke.md`](tests/frontend_smoke.md). A integração contínua também executa verificações de sintaxe JS, contraste WCAG, auditoria de dependências (`pip-audit`), testes automatizados e build Docker.
+Para auditar vulnerabilidades conhecidas nas dependências Python:
+
+```bash
+pip-audit -r requirements-dev.txt
+```
+
+O roteiro de verificação manual da interface está em [`tests/frontend_smoke.md`](tests/frontend_smoke.md). A integração contínua também executa verificações de sintaxe JS, contraste WCAG, auditoria de dependências (`pip-audit`), testes automatizados (`pytest`), análise estática (`ruff`), build Docker e smoke test do contêiner.
 
 ## Estrutura de diretórios
 
@@ -91,25 +122,25 @@ O roteiro de verificação manual da interface está em [`tests/frontend_smoke.m
 │       ├── styles.css
 │       ├── theme-init.js
 │       └── img/
-│           ├── heroes/          # Renders WebP dos heróis e fallbacks SVG
-│           │   └── LEIAME.md    # Orientações para substituição das imagens
-│           └── hq/LEIAME.md     # Orientações para imagens opcionais
+│           └── heroes/          # Renders WebP dos heróis
+│               └── LEIAME.md    # Orientações para substituição das imagens
 ├── scripts/
 │   └── check_contrast.py
 ├── tests/
 │   ├── __init__.py
 │   ├── frontend_smoke.md
 │   └── test_main.py
+├── .dockerignore
 ├── .env.example
 ├── .gitignore
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── DEPLOY.md
 ├── Dockerfile
+├── docker-compose.yml
 ├── LICENSE
 ├── pyproject.toml
 ├── README.md
-├── render.yaml
 ├── requirements-dev.txt
 ├── requirements.txt
 └── SECURITY.md

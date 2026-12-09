@@ -311,7 +311,7 @@ function renderHeroMatch(dom, data) {
   const heroName = String(data.hero_name ?? hero.name);
   const imageUrl = typeof data.image_url === "string" && data.image_url.startsWith("/static/img/heroes/")
     ? data.image_url
-    : `/static/img/heroes/${heroKey}.svg`;
+    : `/static/img/heroes/${heroKey}.webp`;
 
   lastMatchResult = data;
   applyHeroImage(dom.heroImage, dom.heroImageFallback, imageUrl, heroName);
@@ -408,7 +408,7 @@ function renderHeroRoster(dom, heroes) {
 
     const imageUrl = typeof hero.image_url === "string" && hero.image_url.startsWith("/static/img/heroes/")
       ? hero.image_url
-      : `/static/img/heroes/${metadata.key}.svg`;
+      : `/static/img/heroes/${metadata.key}.webp`;
 
     const card = document.createElement("button");
     card.type = "button";

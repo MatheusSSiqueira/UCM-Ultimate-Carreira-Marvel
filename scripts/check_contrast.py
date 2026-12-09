@@ -2,7 +2,6 @@ import re
 import sys
 from pathlib import Path
 
-
 STYLESHEET = Path(__file__).resolve().parents[1] / "app" / "static" / "styles.css"
 THEME_PATTERN = re.compile(r'html\[data-theme="([^"]+)"\]\s*\{([^}]*)\}')
 VARIABLE_PATTERN = re.compile(r"--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;")
@@ -44,7 +43,8 @@ def check_theme(theme: str, declarations: str) -> list[str]:
         ratio = contrast_ratio(variables[variable], variables["surface"])
         if ratio < 4.5:
             failures.append(
-                f"Tema {theme}: --{variable} sobre --surface tem contraste {ratio:.2f}:1 (mínimo 4,5:1)."
+                f"Tema {theme}: --{variable} sobre --surface tem contraste "
+                f"{ratio:.2f}:1 (mínimo 4,5:1)."
             )
 
     for variable in BORDER_VARIABLES:
@@ -53,14 +53,16 @@ def check_theme(theme: str, declarations: str) -> list[str]:
         ratio = contrast_ratio(variables[variable], variables["surface"])
         if ratio < 3:
             failures.append(
-                f"Tema {theme}: --{variable} sobre --surface tem contraste {ratio:.2f}:1 (mínimo 3:1)."
+                f"Tema {theme}: --{variable} sobre --surface tem contraste "
+                f"{ratio:.2f}:1 (mínimo 3:1)."
             )
 
     if "button-text" in variables and "accent" in variables:
         ratio = contrast_ratio(variables["button-text"], variables["accent"])
         if ratio < 4.5:
             failures.append(
-                f"Tema {theme}: --button-text sobre --accent tem contraste {ratio:.2f}:1 (mínimo 4,5:1)."
+                f"Tema {theme}: --button-text sobre --accent tem contraste "
+                f"{ratio:.2f}:1 (mínimo 4,5:1)."
             )
 
     return failures

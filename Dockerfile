@@ -1,17 +1,38 @@
-FROM python:3.12-slim
+# Estágio 1: instala dependências de produção em ambiente virtual isolado
+FROM python:3.12-slim AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /build
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt \
+    && pip uninstall -y pip
+
+# Estágio 2: imagem final enxuta de execução com usuário sem privilégios
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    PORT=8000
 
 WORKDIR /code
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+# Executa o contêiner como usuário não-root para mitigar riscos de escalação de privilégios
+RUN groupadd --system appuser \
+    && useradd --system --gid appuser --create-home appuser
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY --from=builder /opt/venv /opt/venv
+COPY --chown=appuser:appuser app/ ./app/
 
-COPY app/ ./app/
-
-# Runs container as non-root user to mitigate privilege escalation risks
-RUN useradd -m appuser && chown -R appuser:appuser /code
 USER appuser
 
 EXPOSE 8000

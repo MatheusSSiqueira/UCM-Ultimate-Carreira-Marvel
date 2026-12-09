@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-  <title id="title">Emblema do Homem-Aranha</title>
-  <circle cx="128" cy="128" r="110"/>
-  <circle cx="128" cy="128" r="78"/>
-  <circle cx="128" cy="128" r="46" stroke="#ed1d24"/>
-  <path d="M128 18v220M18 128h220M50 50l156 156M206 50 50 206M84 23l44 105 44-105m82 61-126 44 126 44m-82 82-44-126-44 126M23 172l105-44L23 84"/>
-</svg>

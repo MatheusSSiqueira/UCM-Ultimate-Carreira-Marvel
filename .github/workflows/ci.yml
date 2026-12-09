@@ -87,7 +87,7 @@ jobs:
           node --check app/static/theme-init.js
 
       - name: Run Ruff Linter
-        run: ruff check app/ tests/
+        run: ruff check app/ tests/ scripts/
 
       - name: Verificar contraste de cores
         run: python scripts/check_contrast.py
@@ -100,6 +100,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
 
       - name: Validate Docker image build
         run: docker build .

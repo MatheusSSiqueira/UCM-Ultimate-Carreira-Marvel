@@ -1,0 +1,28 @@
+services:
+  ucm-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: ucm-ultimate-carreira-marvel:local
+    container_name: ucm-ultimate-carreira-marvel
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "${PORT:-8000}"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/api/v1/health' % os.environ.get('PORT', '8000'), timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
