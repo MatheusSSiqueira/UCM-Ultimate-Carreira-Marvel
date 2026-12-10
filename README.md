@@ -4,6 +4,8 @@
 
 Aplicação web voltada ao público jovem e a profissionais no LinkedIn que conecta um teste vocacional de empregabilidade e competências técnicas aos heróis da Marvel, entregando orientação prática de carreira. O projeto usa Python 3.12, FastAPI e Google Gemini, com interface estática editorial sem frameworks e sem CDN de scripts.
 
+[Abrir aplicação publicada](https://ucm-ultimate-carreira-marvel.vercel.app/)
+
 ## Funcionalidades
 
 - Teste vocacional focado em empregabilidade: momento de carreira, estilo de atuação, competências técnicas, desafio atual e objetivo profissional.
