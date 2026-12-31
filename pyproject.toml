@@ -9,7 +9,7 @@ dependencies = [
     "uvicorn[standard]==0.56.0",
     "google-genai==3.8.0",
     "pydantic==2.14.4",
-    "python-dotenv==1.2.4",
+    "python-dotenv==1.2.5",
 ]
 
 [tool.pytest.ini_options]
